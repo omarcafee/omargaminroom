@@ -159,6 +159,30 @@ export default function StartSessionModal({ isOpen, onClose, device, onSessionSt
           </div>
         )}
 
+        {/* Rate Source Banner */}
+        <div
+          style={{
+            padding: '0.6rem 0.85rem',
+            background: device.pricingSource === 'room' ? 'rgba(251, 191, 36, 0.12)' : 'rgba(59, 130, 246, 0.12)',
+            border: `1px solid ${device.pricingSource === 'room' ? 'rgba(251, 191, 36, 0.3)' : 'rgba(59, 130, 246, 0.25)'}`,
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            fontSize: '0.84rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
+          <span>
+            {device.pricingSource === 'room'
+              ? `🏠 تسعير الغرفة: ${device.room_name}`
+              : `🎮 تسعير الصالة الرئيسية (حسب الجروب: ${device.group_name})`}
+          </span>
+          <span className="font-digits" style={{ fontWeight: 800, color: '#fbbf24' }}>
+            {device.effectiveSinglePrice} / {device.effectiveMultiPrice} ج/س
+          </span>
+        </div>
+
         {/* 1. Customer Selection */}
         <div className="form-group">
           <label className="form-label">{t('chooseCustomer')}</label>

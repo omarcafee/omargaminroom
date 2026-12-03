@@ -5,7 +5,7 @@ const db = require('../db/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { logAudit } = require('../middleware/audit');
 const { broadcast } = require('../sockets/socketManager');
-const { calculateSessionTotal } = require('../engines/pricingEngine');
+const { calculateSessionTotal, resolveEffectiveRates } = require('../engines/pricingEngine');
 
 const { getLocalDateTimeString } = require('../utils/dateUtils');
 
@@ -47,14 +47,16 @@ router.get('/', (req, res, next) => {
 
     // Attach real-time computed totals for currently running sessions and active bookings
     const enrichedDevices = devices.map(dev => {
-      // Effective prices (Room overrides Group)
-      const effectiveSingle = (dev.room_single_price !== null && dev.room_single_price > 0)
-        ? dev.room_single_price
-        : dev.group_single_price;
-
-      const effectiveMulti = (dev.room_multi_price !== null && dev.room_multi_price > 0)
-        ? dev.room_multi_price
-        : dev.group_multi_price;
+      // Room pricing applies for non-Main-Hall rooms; Main Hall falls back to Group pricing
+      const { singlePrice: effectiveSingle, multiPrice: effectiveMulti, pricingSource, isMainHall } = resolveEffectiveRates({
+        roomId: dev.room_id,
+        roomName: dev.room_name,
+        roomNameEn: dev.room_name_en,
+        roomSinglePrice: dev.room_single_price,
+        roomMultiPrice: dev.room_multi_price,
+        groupSinglePrice: dev.group_single_price,
+        groupMultiPrice: dev.group_multi_price
+      });
 
       let sessionDetails = null;
       if (dev.active_session_id) {
@@ -100,6 +102,8 @@ router.get('/', (req, res, next) => {
         status: effectiveStatus,
         effectiveSinglePrice: effectiveSingle,
         effectiveMultiPrice: effectiveMulti,
+        pricingSource,
+        isMainHall,
         activeSession: sessionDetails,
         activeBooking: activeBooking || null
       };
@@ -155,6 +159,7 @@ router.get('/:id', (req, res, next) => {
         g.default_single_price as group_single_price,
         g.default_multi_price as group_multi_price,
         r.name as room_name,
+        r.name_en as room_name_en,
         r.single_price as room_single_price,
         r.multi_price as room_multi_price,
         r.is_vip as room_is_vip,
@@ -172,7 +177,26 @@ router.get('/:id', (req, res, next) => {
 
     if (!dev) return res.status(404).json({ success: false, message: 'الجهاز غير موجود' });
 
-    res.json({ success: true, device: dev });
+    const { singlePrice: effectiveSinglePrice, multiPrice: effectiveMultiPrice, pricingSource, isMainHall } = resolveEffectiveRates({
+      roomId: dev.room_id,
+      roomName: dev.room_name,
+      roomNameEn: dev.room_name_en,
+      roomSinglePrice: dev.room_single_price,
+      roomMultiPrice: dev.room_multi_price,
+      groupSinglePrice: dev.group_single_price,
+      groupMultiPrice: dev.group_multi_price
+    });
+
+    res.json({
+      success: true,
+      device: {
+        ...dev,
+        effectiveSinglePrice,
+        effectiveMultiPrice,
+        pricingSource,
+        isMainHall
+      }
+    });
   } catch (err) {
     next(err);
   }

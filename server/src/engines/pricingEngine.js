@@ -12,6 +12,38 @@ const { parseLocalDateTime, getLocalDateTimeString } = require('../utils/dateUti
  * - Peak hours surcharge
  */
 
+function isMainHallRoom(roomId, roomName, roomNameEn) {
+  if (!roomId) return true;
+  if (roomId === 'room_main') return true;
+  const n = (roomName || '').trim().toLowerCase();
+  const en = (roomNameEn || '').trim().toLowerCase();
+  return n === 'الصالة الرئيسية' || n === 'الصالة العامة' || en === 'main hall';
+}
+
+function resolveEffectiveRates({
+  roomId,
+  roomName,
+  roomNameEn,
+  roomSinglePrice,
+  roomMultiPrice,
+  groupSinglePrice,
+  groupMultiPrice
+}) {
+  const inMainHall = isMainHallRoom(roomId, roomName, roomNameEn);
+  const hasRoomSingle = !inMainHall && roomSinglePrice !== null && roomSinglePrice !== undefined && Number(roomSinglePrice) > 0;
+  const hasRoomMulti = !inMainHall && roomMultiPrice !== null && roomMultiPrice !== undefined && Number(roomMultiPrice) > 0;
+
+  const singlePrice = hasRoomSingle ? Number(roomSinglePrice) : Number(groupSinglePrice);
+  const multiPrice = hasRoomMulti ? Number(roomMultiPrice) : Number(groupMultiPrice);
+
+  return {
+    singlePrice,
+    multiPrice,
+    pricingSource: (hasRoomSingle || hasRoomMulti) ? 'room' : 'group',
+    isMainHall: inMainHall
+  };
+}
+
 function getDeviceEffectiveRates(deviceId) {
   const query = `
     SELECT 
@@ -21,6 +53,8 @@ function getDeviceEffectiveRates(deviceId) {
       d.room_id,
       g.default_single_price as group_single,
       g.default_multi_price as group_multi,
+      r.name as room_name,
+      r.name_en as room_name_en,
       r.single_price as room_single,
       r.multi_price as room_multi
     FROM devices d
@@ -33,13 +67,18 @@ function getDeviceEffectiveRates(deviceId) {
     throw new Error('Device not found');
   }
 
-  // Room price overrides group price if set and > 0
-  const singlePrice = (dev.room_single !== null && dev.room_single > 0) ? dev.room_single : dev.group_single;
-  const multiPrice = (dev.room_multi !== null && dev.room_multi > 0) ? dev.room_multi : dev.group_multi;
+  const resolved = resolveEffectiveRates({
+    roomId: dev.room_id,
+    roomName: dev.room_name,
+    roomNameEn: dev.room_name_en,
+    roomSinglePrice: dev.room_single,
+    roomMultiPrice: dev.room_multi,
+    groupSinglePrice: dev.group_single,
+    groupMultiPrice: dev.group_multi
+  });
 
   return {
-    singlePrice: Number(singlePrice),
-    multiPrice: Number(multiPrice),
+    ...resolved,
     device: dev
   };
 }
@@ -197,6 +236,8 @@ function calculateSessionTotal(sessionId, customEndTime = null) {
 }
 
 module.exports = {
+  isMainHallRoom,
+  resolveEffectiveRates,
   getDeviceEffectiveRates,
   getSystemSettings,
   calculateIntervalCost,

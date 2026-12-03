@@ -5,6 +5,7 @@ const db = require('../db/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { logAudit } = require('../middleware/audit');
 const { broadcast } = require('../sockets/socketManager');
+const { isMainHallRoom } = require('../engines/pricingEngine');
 
 // GET /api/rooms
 router.get('/', (req, res, next) => {
@@ -31,10 +32,14 @@ router.post('/', authenticate, authorize('admin', 'manager'), (req, res, next) =
     }
 
     const id = 'room_' + uuidv4().slice(0, 8);
+    const mainHall = isMainHallRoom(id, name, name_en);
+    const normalizedSingle = !mainHall && single_price && Number(single_price) > 0 ? Number(single_price) : null;
+    const normalizedMulti = !mainHall && multi_price && Number(multi_price) > 0 ? Number(multi_price) : null;
+
     db.prepare(`
       INSERT INTO rooms (id, name, name_en, description, capacity, single_price, multi_price, is_vip, status)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')
-    `).run(id, name, name_en || null, description || null, capacity || 4, single_price ? Number(single_price) : null, multi_price ? Number(multi_price) : null, is_vip ? 1 : 0);
+    `).run(id, name, name_en || null, description || null, capacity || 4, normalizedSingle, normalizedMulti, is_vip ? 1 : 0);
 
     logAudit({
       userId: req.user.id,
@@ -61,11 +66,15 @@ router.put('/:id', authenticate, authorize('admin', 'manager'), (req, res, next)
     const existing = db.prepare('SELECT * FROM rooms WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ success: false, message: 'الغرفة غير موجودة' });
 
+    const mainHall = isMainHallRoom(id, name || existing.name, name_en || existing.name_en);
+    const normalizedSingle = !mainHall && single_price && Number(single_price) > 0 ? Number(single_price) : null;
+    const normalizedMulti = !mainHall && multi_price && Number(multi_price) > 0 ? Number(multi_price) : null;
+
     db.prepare(`
       UPDATE rooms
       SET name = ?, name_en = ?, description = ?, capacity = ?, single_price = ?, multi_price = ?, is_vip = ?, status = ?
       WHERE id = ?
-    `).run(name, name_en, description, capacity, single_price ? Number(single_price) : null, multi_price ? Number(multi_price) : null, is_vip ? 1 : 0, status || existing.status, id);
+    `).run(name, name_en, description, capacity, normalizedSingle, normalizedMulti, is_vip ? 1 : 0, status || existing.status, id);
 
     logAudit({
       userId: req.user.id,

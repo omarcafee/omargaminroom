@@ -305,7 +305,10 @@ export default function DevicesManagement() {
                       )}
                     </td>
                     <td style={{ padding: '0.75rem 1rem' }} className="font-digits">
-                      {dev.effectiveSinglePrice} ج (س) / {dev.effectiveMultiPrice} ج (م)
+                      <div>{dev.effectiveSinglePrice} ج (س) / {dev.effectiveMultiPrice} ج (م)</div>
+                      <div style={{ fontSize: '0.74rem', color: dev.pricingSource === 'room' ? '#fbbf24' : 'var(--text-dim)' }}>
+                        {dev.pricingSource === 'room' ? `سعر الروم (${dev.room_name})` : `سعر الجروب (${dev.group_name})`}
+                      </div>
                     </td>
                     <td style={{ padding: '0.75rem 1rem' }}>
                       <span className={`badge badge-${dev.status}`}>
@@ -472,14 +475,14 @@ export default function DevicesManagement() {
                   <div>
                     <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', display: 'block' }}>سعر الغرفة Single</span>
                     <span className="font-digits" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#60a5fa' }}>
-                      {r.single_price ? `${r.single_price} ج/س` : 'حسب الجروب'}
+                      {r.id !== 'room_main' && r.single_price ? `${r.single_price} ج/س` : 'حسب الجروب'}
                     </span>
                   </div>
                   <div style={{ borderLeft: '1px solid var(--border-subtle)' }} />
                   <div>
                     <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', display: 'block' }}>سعر الغرفة Multi</span>
                     <span className="font-digits" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#fbbf24' }}>
-                      {r.multi_price ? `${r.multi_price} ج/س` : 'حسب الجروب'}
+                      {r.id !== 'room_main' && r.multi_price ? `${r.multi_price} ج/س` : 'حسب الجروب'}
                     </span>
                   </div>
                 </div>
@@ -553,10 +556,17 @@ export default function DevicesManagement() {
               </select>
             </div>
             <div>
-              <label className="form-label">الغرفة / الروم (اختياري):</label>
+              <label className="form-label">الغرفة / الروم:</label>
               <select className="form-control" value={devRoomId} onChange={(e) => setDevRoomId(e.target.value)}>
-                <option value="">الصالة العامة (بدون روم)</option>
-                {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                <option value="">الصالة الرئيسية / العامة (حسب الجروب)</option>
+                {rooms.map(r => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}{' '}
+                    {r.id !== 'room_main' && (r.single_price || r.multi_price)
+                      ? `(روم: ${r.single_price || 'جروب'}/${r.multi_price || 'جروب'} ج)`
+                      : '(حسب الجروب)'}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -564,6 +574,9 @@ export default function DevicesManagement() {
           <div className="form-group">
             <label className="form-label">ملاحظات عن الجهاز:</label>
             <input type="text" className="form-control" value={devNotes} onChange={(e) => setDevNotes(e.target.value)} />
+          </div>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', background: 'var(--bg-surface-2)', padding: '0.6rem 0.75rem', borderRadius: 'var(--radius-sm)' }}>
+            💡 تسعير الجهاز عند التشغيل يأخذ سعر <strong>الغرفة / الروم</strong> المحددة تلقائياً، وفي حالة الصالة الرئيسية يأخذ سعر <strong>المجموعة (الجروب)</strong>.
           </div>
         </form>
       </Modal>
@@ -619,16 +632,27 @@ export default function DevicesManagement() {
             <label className="form-label">اسم الغرفة:</label>
             <input type="text" className="form-control" value={rmName} onChange={(e) => setRmName(e.target.value)} required />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
-            <div>
-              <label className="form-label">سعر Single الخاص بالغرفة (Override):</label>
-              <input type="number" className="form-control" placeholder="اختياري" value={rmSingle} onChange={(e) => setRmSingle(e.target.value)} />
+          {editingRoom?.id === 'room_main' || rmName.trim() === 'الصالة الرئيسية' ? (
+            <div style={{ padding: '0.75rem', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.84rem', color: '#93c5fd' }}>
+              ℹ️ الصالة الرئيسية تعتمد تلقائياً على أسعار كل <strong>مجموعة (Group)</strong> على حدة ولا تحتاج لسعر غرفة ثابت.
             </div>
-            <div>
-              <label className="form-label">سعر Multi الخاص بالغرفة (Override):</label>
-              <input type="number" className="form-control" placeholder="اختياري" value={rmMulti} onChange={(e) => setRmMulti(e.target.value)} />
+          ) : (
+            <div style={{ marginBottom: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.45rem' }}>
+                <div>
+                  <label className="form-label">سعر الساعة Single للغرفة (ج.م):</label>
+                  <input type="number" className="form-control" placeholder="مثال: 150" value={rmSingle} onChange={(e) => setRmSingle(e.target.value)} />
+                </div>
+                <div>
+                  <label className="form-label">سعر الساعة Multi للغرفة (ج.م):</label>
+                  <input type="number" className="form-control" placeholder="مثال: 200" value={rmMulti} onChange={(e) => setRmMulti(e.target.value)} />
+                </div>
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-dim)' }}>
+                يُطبّق هذا السعر على أي جهاز داخل هذه الغرفة (وإذا تُرك فارغاً يعتمد على سعر الجروب).
+              </div>
             </div>
-          </div>
+          )}
           <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <input type="checkbox" id="is_vip_check" checked={rmIsVip} onChange={(e) => setRmIsVip(e.target.checked)} />
             <label htmlFor="is_vip_check" style={{ cursor: 'pointer', fontWeight: 700 }}>غرفة VIP خاصة متميزة</label>

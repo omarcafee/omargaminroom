@@ -392,7 +392,7 @@ export default function InSessionModal({ isOpen, onClose, device, initialTab = '
               <option value="">-- اختر جهازاً متاحاً بالصالة --</option>
               {availableDevices.map(d => (
                 <option key={d.id} value={d.id}>
-                  {d.name} (#{d.device_number}) - {d.group_name} {d.room_name ? `(${d.room_name})` : ''}
+                  {d.name} (#{d.device_number}) - {d.room_name || 'الصالة الرئيسية'} ({d.effectiveSinglePrice}/{d.effectiveMultiPrice} ج/س)
                 </option>
               ))}
             </select>

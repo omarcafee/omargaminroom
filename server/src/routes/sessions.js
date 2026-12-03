@@ -456,7 +456,12 @@ router.post('/:id/transfer', authenticate, (req, res, next) => {
     }
 
     const fromDeviceId = session.device_id;
-    const nowStr = getLocalDateTimeString();
+    const now = new Date();
+    const nowStr = getLocalDateTimeString(now);
+
+    const targetRates = getDeviceEffectiveRates(targetDeviceId);
+    const newRate = session.session_type === 'multi' ? targetRates.multiPrice : targetRates.singlePrice;
+    const rateChanged = Number(newRate) !== Number(session.base_hourly_rate);
 
     const runTransaction = db.transaction(() => {
       // 1. Insert session transfer record
@@ -466,14 +471,30 @@ router.post('/:id/transfer', authenticate, (req, res, next) => {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(transferId, id, fromDeviceId, targetDeviceId, nowStr, reason || 'نقل بطلب العميل', req.user.id);
 
-      // 2. Free old device
+      // 2. If target device/room has a different hourly rate, split interval at transfer time
+      if (rateChanged) {
+        const lastInterval = db.prepare('SELECT * FROM session_intervals WHERE session_id = ? AND end_time IS NULL ORDER BY start_time DESC LIMIT 1').get(id);
+        if (lastInterval) {
+          const invStart = parseLocalDateTime(lastInterval.start_time);
+          const durationSec = Math.max(0, Math.floor((now.getTime() - invStart.getTime()) / 1000));
+          db.prepare('UPDATE session_intervals SET end_time = ?, duration_seconds = ? WHERE id = ?').run(nowStr, durationSec, lastInterval.id);
+        }
+
+        const newInvId = 'inv_' + uuidv4().slice(0, 8);
+        db.prepare(`
+          INSERT INTO session_intervals (id, session_id, session_type, hourly_rate, start_time)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(newInvId, id, session.session_type, newRate, nowStr);
+      }
+
+      // 3. Free old device
       db.prepare(`UPDATE devices SET status = 'available', current_session_id = NULL WHERE id = ?`).run(fromDeviceId);
 
-      // 3. Occupy target device with current session status
+      // 4. Occupy target device with current session status
       db.prepare(`UPDATE devices SET status = ?, current_session_id = ? WHERE id = ?`).run(session.status, id, targetDeviceId);
 
-      // 4. Update session device_id
-      db.prepare(`UPDATE sessions SET device_id = ?, updated_at = datetime('now', 'localtime') WHERE id = ?`).run(targetDeviceId, id);
+      // 5. Update session device_id and effective hourly rate
+      db.prepare(`UPDATE sessions SET device_id = ?, base_hourly_rate = ?, updated_at = datetime('now', 'localtime') WHERE id = ?`).run(targetDeviceId, newRate, id);
     });
 
     runTransaction();
