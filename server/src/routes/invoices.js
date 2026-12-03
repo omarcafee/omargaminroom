@@ -35,7 +35,7 @@ router.get('/', (req, res, next) => {
     }
 
     const invoices = db.prepare(`
-      SELECT i.*, u.full_name as cashier_name
+      SELECT i.*, COALESCE(u.full_name, i.cashier_name) as cashier_name
       FROM invoices i
       LEFT JOIN users u ON i.cashier_id = u.id
       ${whereClause}
@@ -64,7 +64,7 @@ router.get('/:id', (req, res, next) => {
   try {
     const { id } = req.params;
     const invoice = db.prepare(`
-      SELECT i.*, u.full_name as cashier_name
+      SELECT i.*, COALESCE(u.full_name, i.cashier_name) as cashier_name
       FROM invoices i
       LEFT JOIN users u ON i.cashier_id = u.id
       WHERE i.id = ? OR i.invoice_number = ?

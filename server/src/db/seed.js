@@ -41,9 +41,9 @@ function seedDatabase() {
       VALUES (?, ?, ?, ?, ?, ?, 1)
     `);
 
-    insertUser.run(adminId, 'admin', adminPass, 'المدير العام (Admin)', '01000000001', 'admin');
-    insertUser.run(managerId, 'manager', managerPass, 'مدير الفرع (Manager)', '01000000002', 'manager');
-    insertUser.run(cashierId, 'cashier', cashierPass, 'الكاشير أحمد (Cashier)', '01000000003', 'cashier');
+    insertUser.run(adminId, 'admin', adminPass, 'المدير العام', '01000000001', 'admin');
+    insertUser.run(managerId, 'manager', managerPass, 'مدير الفرع', '01000000002', 'manager');
+    insertUser.run(cashierId, 'cashier', cashierPass, 'أحمد', '01000000003', 'cashier');
 
     // 3. Roles & Permissions
     const insertPerm = db.prepare('INSERT OR IGNORE INTO roles_permissions (role, permission) VALUES (?, ?)');

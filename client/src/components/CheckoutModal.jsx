@@ -172,7 +172,7 @@ export default function CheckoutModal({ isOpen, onClose, device, onCheckoutCompl
             </div>
             <div>
               <span style={{ color: 'var(--text-dim)' }}>الجهاز: </span>
-              <span style={{ fontWeight: 800 }}>{device.name} ({device.group_name})</span>
+              <span style={{ fontWeight: 800 }}>{device.name}</span>
             </div>
             <div>
               <span style={{ color: 'var(--text-dim)' }}>مدة اللعب: </span>

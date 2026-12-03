@@ -176,7 +176,7 @@ export default function StartSessionModal({ isOpen, onClose, device, onSessionSt
           <span>
             {device.pricingSource === 'room'
               ? `🏠 تسعير الغرفة: ${device.room_name}`
-              : `🎮 تسعير الصالة الرئيسية (حسب الجروب: ${device.group_name})`}
+              : '🎮 تسعير الصالة الرئيسية'}
           </span>
           <span className="font-digits" style={{ fontWeight: 800, color: '#fbbf24' }}>
             {device.effectiveSinglePrice} / {device.effectiveMultiPrice} ج/س

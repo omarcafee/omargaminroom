@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PrintPortal from './PrintPortal';
+import { formatCashierDisplayName } from '../utils/formatters';
 
 export default function ThermalReceipt({ invoice }) {
   const store = invoice?.store || {};
@@ -50,7 +51,7 @@ export default function ThermalReceipt({ invoice }) {
         </div>
         <div className="receipt-row">
           <span>الكاشير:</span>
-          <span>{invoice.cashier_name || 'الكاشير'}</span>
+          <span>{formatCashierDisplayName(invoice.cashier_name)}</span>
         </div>
         <div className="receipt-row">
           <span>العميل:</span>
@@ -59,10 +60,7 @@ export default function ThermalReceipt({ invoice }) {
         {invoice.device_name && (
           <div className="receipt-row">
             <span>الجهاز:</span>
-            <span style={{ fontWeight: 'bold' }}>
-              {invoice.device_name}
-              {!isCompact40 && invoice.room_name ? ` (${invoice.room_name})` : ''}
-            </span>
+            <span style={{ fontWeight: 'bold' }}>{invoice.device_name}</span>
           </div>
         )}
         {invoice.session_duration && (

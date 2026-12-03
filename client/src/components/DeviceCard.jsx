@@ -96,10 +96,7 @@ export default function DeviceCard({
           </div>
           <div>
             <h4 className="device-name">{device.name}</h4>
-            <span className="device-subtext">
-              #{device.device_number} •{' '}
-              {device.pricingSource === 'room' ? `${device.room_name} (تسعير الروم)` : `${device.group_name} (تسعير الجروب)`}
-            </span>
+            <span className="device-subtext">#{device.device_number}</span>
           </div>
         </div>
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Clock, DollarSign, AlertTriangle, Printer, CheckCircle2 } from 'lucide-react';
 import Modal from './Modal';
 import PrintPortal from './PrintPortal';
+import { formatCashierDisplayName } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -103,7 +104,7 @@ export default function CloseShiftModal({ isOpen, onClose, onShiftClosed }) {
           <div className={`printable-area thermal-receipt-preview thermal-${shiftPaperWidth}`}>
             <div className="receipt-header">
               <div className="receipt-title">تقرير إغلاق الشيفت</div>
-              <div>الكاشير: {shiftReport.cashier_name}</div>
+              <div>الكاشير: {formatCashierDisplayName(shiftReport.cashier_name)}</div>
               <div style={{ fontSize: '11px' }}>من: {shiftReport.start_time?.slice(11, 16)} إلى: {shiftReport.end_time?.slice(11, 16)}</div>
             </div>
 
