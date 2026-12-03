@@ -5,13 +5,10 @@
 ### 1️⃣ رفع على GitHub
 
 ```bash
-# أنشئ repo جديد على GitHub باسم: ps-lounge-demo
-
-# في Terminal:
 cd "/Users/hazemmontaser/Downloads/PS cafe"
 
 # ربط الـ repo
-git remote add origin https://github.com/YOUR_USERNAME/ps-lounge-demo.git
+git remote set-url origin https://github.com/omarcafee/omargaminroom.git
 
 # رفع الكود
 git push -u origin main
@@ -20,20 +17,20 @@ git push -u origin main
 ### 2️⃣ النشر على Railway
 
 1. اذهب إلى: https://railway.app
-2. سجل دخول أو أنشئ حساب (مجاني)
+2. سجل دخول أو أنشئ حساب
 3. اضغط **"New Project"**
 4. اختر **"Deploy from GitHub repo"**
-5. اختر repo: **ps-lounge-demo**
-6. **Railway هيكتشف المشروع تلقائياً!**
+5. اختر repo: **omarcafee/omargaminroom**
+6. **Railway هيكتشف إعدادات `railway.json` تلقائياً!**
 
 ### 3️⃣ إعدادات المشروع
 
-في Railway Dashboard:
+المشروع مُعدّ تلقائياً عبر ملف `railway.json` و `.node-version` (Node.js 22):
 
-1. اضغط على **Settings**
-2. **Build Command:** `npm install && cd server && npm install`
-3. **Start Command:** `npm start`
-4. **Port:** Railway هيخصص Port تلقائياً
+- **Build Command:** `npm run build`
+- **Start Command:** `npm start`
+- **Healthcheck Path:** `/api/health`
+- **Port:** Railway يخصص `PORT` تلقائياً (لا تضيف متغير `PORT` يدوياً)
 
 ### 4️⃣ متغيرات البيئة (Environment Variables)
 
@@ -41,9 +38,9 @@ git push -u origin main
 
 ```env
 NODE_ENV=production
-PORT=${{RAILWAY_PUBLIC_PORT}}
 JWT_SECRET=your_super_secret_jwt_key_change_this_in_production_12345
 CORS_ORIGIN=*
+TZ=Africa/Cairo
 ```
 
 ### 5️⃣ Deploy! 🎉
@@ -83,11 +80,10 @@ https://ps-lounge-production.up.railway.app
 
 ### Database Persistence
 
-Railway هيحفظ الـ SQLite database تلقائياً في Volume.
-
-للتأكد:
-1. **Settings** → **Volumes**
-2. Mount Path: `/app/server/data`
+لضمان عدم ضياع البيانات عند إعادة التشغيل أو عمل Redeploy على Railway:
+1. افتح **Settings** → **Volumes** (أو أضف Volume جديد من Canvas)
+2. Mount Path: `/app/server/data` (أو `/data`)
+3. النظام يكتشف `RAILWAY_VOLUME_MOUNT_PATH` تلقائياً ويحفظ قاعدة البيانات بداخله!
 
 ---
 
@@ -99,10 +95,10 @@ Railway هيحفظ الـ SQLite database تلقائياً في Volume.
    - في Railway Dashboard → **Deployments** → اختر آخر deployment → **View Logs**
 
 2. **Port مش موجود:**
-   - تأكد إن `PORT=${{RAILWAY_PUBLIC_PORT}}` موجود في Variables
+   - تأكد أنك لم تضف متغير `PORT` بقيمة خاطئة، واترك Railway يخصص `PORT` تلقائياً
 
 3. **Database errors:**
-   - تأكد إن فولدر `server/data` موجود
+   - تأكد من صلاحيات الكتابة على Volume أو مسار `/app/server/data`
    - أو شغل: `npm run seed` لتهيئة قاعدة البيانات
 
 ### إعادة Deploy

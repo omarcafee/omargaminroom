@@ -100,7 +100,19 @@ export default function CloseShiftModal({ isOpen, onClose, onShiftClosed }) {
             تم إغلاق الشيفت بنجاح!
           </div>
 
-          <div className="printable-area thermal-receipt-preview">
+          <style>{`
+            @media print {
+              @page {
+                size: ${shiftReport.store?.thermal_width || 40}mm auto;
+                margin: 0;
+              }
+              .printable-area {
+                width: ${shiftReport.store?.thermal_width || 40}mm !important;
+                max-width: ${shiftReport.store?.thermal_width || 40}mm !important;
+              }
+            }
+          `}</style>
+          <div className={`printable-area thermal-receipt-preview thermal-${shiftReport.store?.thermal_width || 40}`}>
             <div className="receipt-header">
               <div className="receipt-title">تقرير إغلاق الشيفت</div>
               <div>الكاشير: {shiftReport.cashier_name}</div>

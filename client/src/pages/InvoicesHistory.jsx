@@ -251,7 +251,7 @@ export default function InvoicesHistory() {
               </button>
               <button className="btn btn-primary" onClick={() => window.print()}>
                 <Printer size={16} />
-                طباعة إيصال 80mm
+                طباعة إيصال حراري
               </button>
             </>
           }

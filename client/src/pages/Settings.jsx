@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { downloadAuthenticatedFile } from '../utils/downloadFile';
 
 export default function Settings() {
   const { t } = useLanguage();
@@ -27,7 +28,7 @@ export default function Settings() {
   const [peakStartTime, setPeakStartTime] = useState('18:00');
   const [peakEndTime, setPeakEndTime] = useState('02:00');
   const [peakSurchargePercent, setPeakSurchargePercent] = useState(20);
-  const [thermalWidth, setThermalWidth] = useState(80);
+  const [thermalWidth, setThermalWidth] = useState(40);
   const [footerMsg, setFooterMsg] = useState('');
 
   const loadSettings = async () => {
@@ -48,7 +49,7 @@ export default function Settings() {
         setPeakStartTime(s.peak_start_time || '18:00');
         setPeakEndTime(s.peak_end_time || '02:00');
         setPeakSurchargePercent(s.peak_surcharge_percent || 20);
-        setThermalWidth(s.thermal_width || 80);
+        setThermalWidth(s.thermal_width || 40);
         setFooterMsg(s.invoice_footer_msg || '');
       }
     } catch (err) {
@@ -95,8 +96,14 @@ export default function Settings() {
     }
   };
 
-  const handleDownloadBackup = () => {
-    window.open('/api/settings/backup/download', '_blank');
+  const handleDownloadBackup = async () => {
+    setErrorMsg('');
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      await downloadAuthenticatedFile(authFetch, '/api/settings/backup/download', `ps_cafe_backup_${today}.db`);
+    } catch (err) {
+      setErrorMsg(err.message || 'تعذر تحميل النسخة الاحتياطية');
+    }
   };
 
   if (loading) return <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-dim)' }}>جاري تحميل الإعدادات...</div>;
@@ -239,8 +246,9 @@ export default function Settings() {
             <div>
               <label className="form-label">عرض ورق الطابعة:</label>
               <select className="form-control" value={thermalWidth} onChange={(e) => setThermalWidth(e.target.value)}>
-                <option value="80">طابعة 80mm حرارية (القياسية)</option>
+                <option value="40">طابعة 40mm حرارية (الافتراضية)</option>
                 <option value="57">طابعة 57mm صغيرة</option>
+                <option value="80">طابعة 80mm حرارية (القياسية)</option>
               </select>
             </div>
             <div>

@@ -130,8 +130,30 @@ function installHardwareLicense(issuedTo = 'Authorized Customer Machine (Owner)'
 
 const MASTER_ACTIVATION_KEY = 'zotech2026';
 
+function isCloudEnvironment() {
+  return (
+    process.env.DISABLE_HARDWARE_LOCK === 'true' ||
+    Boolean(
+      process.env.RAILWAY_ENVIRONMENT ||
+      process.env.RAILWAY_ENVIRONMENT_NAME ||
+      process.env.RAILWAY_PROJECT_ID ||
+      process.env.RAILWAY_SERVICE_ID ||
+      process.env.RAILWAY_PUBLIC_DOMAIN ||
+      process.env.RAILWAY_STATIC_URL ||
+      process.env.RENDER ||
+      process.env.FLY_APP_NAME ||
+      process.env.DYNO
+    )
+  );
+}
+
 function verifyHardwareLock() {
   try {
+    if (isCloudEnvironment()) {
+      console.log('[License Guard] Cloud runtime detected — hardware lock verification bypassed.');
+      return true;
+    }
+
     const licenseFile = getLicensePath();
     const currentIds = getMachineHardwareIds();
     const currentMacs = getMachineMacs();

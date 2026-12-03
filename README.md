@@ -52,33 +52,34 @@
 ## 📦 التثبيت المحلي
 
 ### المتطلبات
-- Node.js v18 أو أحدث
-- npm v9 أو أحدث
+- Node.js v22.12 أو أحدث
+- npm v10 أو أحدث
 
 ### الخطوات
 
 ```bash
 # 1. Clone المشروع
-git clone https://github.com/YOUR_USERNAME/ps-lounge.git
-cd ps-lounge
+git clone https://github.com/omarcafee/omargaminroom.git
+cd omargaminroom
 
-# 2. تثبيت المكتبات
+# 2. تثبيت وبناء المشروع (Client + Server)
 npm install
+npm run build
 
-# 3. تثبيت مكتبات السيرفر
-cd server && npm install && cd ..
-
-# 4. تشغيل النظام
+# 3. تشغيل النظام في وضع التطوير
 npm run dev
 
-# 5. افتح المتصفح
-# http://localhost:5173 (Frontend)
-# http://localhost:5001 (Backend API)
+# أو التشغيل في وضع الإنتاج (يشغل الباك إند والواجهة المبنية معاً)
+npm start
+
+# 4. افتح المتصفح
+# http://localhost:3000 (Frontend Dev)
+# http://localhost:5001 (Production & API)
 ```
 
 ## 🌐 متغيرات البيئة (Environment Variables)
 
-أنشئ ملف `.env` في مجلد `server`:
+انسخ `.env.example` إلى `.env` أو أضف المتغيرات التالية على Railway:
 
 ```env
 # Server Configuration
@@ -88,10 +89,13 @@ NODE_ENV=production
 # JWT Secret (غيّر هذا في الإنتاج!)
 JWT_SECRET=your_super_secret_jwt_key_here_change_in_production
 
-# Database
-DATABASE_PATH=./data/lounge.db
+# Timezone
+TZ=Africa/Cairo
 
-# CORS (اتركها فارغة للسماح بكل الأصول)
+# Database (على Railway استخدم Volume أو CUSTOM_DB_PATH)
+# CUSTOM_DB_PATH=/app/server/data/ps_cafe.db
+
+# CORS (اتركها * أو حدد الدومين)
 CORS_ORIGIN=*
 ```
 

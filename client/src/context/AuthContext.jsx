@@ -4,8 +4,13 @@ const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('ps_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('ps_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch (_) {
+      localStorage.removeItem('ps_user');
+      return null;
+    }
   });
   const [token, setToken] = useState(() => localStorage.getItem('ps_token') || null);
   const [activeShift, setActiveShift] = useState(null);

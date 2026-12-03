@@ -1,6 +1,7 @@
 let io = null;
 const db = require('../db/database');
 const { calculateSessionTotal } = require('../engines/pricingEngine');
+const { parseLocalDateTime } = require('../utils/dateUtils');
 
 function initSockets(socketIoInstance) {
   io = socketIoInstance;
@@ -32,7 +33,7 @@ function initSockets(socketIoInstance) {
           
           // Check for fixed time expiry
           if (s.time_mode === 'fixed' && s.status === 'running' && s.expected_end_time) {
-            const expTime = new Date(s.expected_end_time);
+            const expTime = parseLocalDateTime(s.expected_end_time);
             if (now >= expTime) {
               // Transition session to time_expired
               db.prepare(`UPDATE sessions SET status = 'time_expired', updated_at = datetime('now', 'localtime') WHERE id = ?`).run(s.id);
@@ -64,7 +65,6 @@ function initSockets(socketIoInstance) {
           }
 
           // Persist heartbeat and live totals to DB for instant crash recovery
-          const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
           db.prepare(`
             UPDATE sessions 
             SET total_played_seconds = ?,

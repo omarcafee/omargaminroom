@@ -133,7 +133,7 @@ export default function CheckoutModal({ isOpen, onClose, device, onCheckoutCompl
               onClick={() => window.print()}
             >
               <Printer size={16} />
-              طباعة إيصال 80mm
+              طباعة إيصال حراري
             </button>
           </>
         ) : (

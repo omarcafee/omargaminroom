@@ -64,9 +64,37 @@ function getVaultDir() {
   return lastResort;
 }
 
+function isCloudRuntime() {
+  return (
+    process.env.DISABLE_HARDWARE_LOCK === 'true' ||
+    Boolean(
+      process.env.RAILWAY_ENVIRONMENT ||
+      process.env.RAILWAY_ENVIRONMENT_NAME ||
+      process.env.RAILWAY_PROJECT_ID ||
+      process.env.RAILWAY_SERVICE_ID ||
+      process.env.RAILWAY_PUBLIC_DOMAIN ||
+      process.env.RAILWAY_STATIC_URL ||
+      process.env.RENDER ||
+      process.env.FLY_APP_NAME ||
+      process.env.DYNO
+    )
+  );
+}
+
 function getDatabasePath() {
   if (process.env.CUSTOM_DB_PATH) {
     return path.resolve(process.env.CUSTOM_DB_PATH);
+  }
+  if (process.env.DATABASE_PATH) {
+    return path.isAbsolute(process.env.DATABASE_PATH)
+      ? process.env.DATABASE_PATH
+      : path.resolve(__dirname, '../..', process.env.DATABASE_PATH);
+  }
+  if (process.env.RAILWAY_VOLUME_MOUNT_PATH) {
+    return path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, 'ps_cafe.db');
+  }
+  if (isCloudRuntime()) {
+    return path.resolve(__dirname, '../../data/ps_cafe.db');
   }
   return path.join(getVaultDir(), '.ps_master_vault.db');
 }

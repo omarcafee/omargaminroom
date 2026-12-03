@@ -2,11 +2,12 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { getLocalDateTimeString } = require('../utils/dateUtils');
 
 // GET /api/reports/dashboard (Real-time executive summary for Dashboard)
 router.get('/dashboard', authenticate, (req, res, next) => {
   try {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalDateTimeString().slice(0, 10);
 
     // Devices status counts
     const devicesCounts = db.prepare(`
@@ -97,8 +98,8 @@ router.get('/dashboard', authenticate, (req, res, next) => {
 router.get('/sales', authenticate, (req, res, next) => {
   try {
     const { startDate, endDate } = req.query;
-    const start = startDate || new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const end = endDate || new Date().toISOString().slice(0, 10);
+    const start = startDate || getLocalDateTimeString(new Date(Date.now() - 30 * 24 * 3600 * 1000)).slice(0, 10);
+    const end = endDate || getLocalDateTimeString().slice(0, 10);
 
     const dailyBreakdown = db.prepare(`
       SELECT 
@@ -136,8 +137,8 @@ router.get('/sales', authenticate, (req, res, next) => {
 router.get('/gaming', authenticate, (req, res, next) => {
   try {
     const { startDate, endDate } = req.query;
-    const start = startDate || new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const end = endDate || new Date().toISOString().slice(0, 10);
+    const start = startDate || getLocalDateTimeString(new Date(Date.now() - 30 * 24 * 3600 * 1000)).slice(0, 10);
+    const end = endDate || getLocalDateTimeString().slice(0, 10);
 
     // Revenue per device
     const perDevice = db.prepare(`
@@ -219,8 +220,8 @@ router.get('/gaming', authenticate, (req, res, next) => {
 router.get('/products', authenticate, (req, res, next) => {
   try {
     const { startDate, endDate } = req.query;
-    const start = startDate || new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const end = endDate || new Date().toISOString().slice(0, 10);
+    const start = startDate || getLocalDateTimeString(new Date(Date.now() - 30 * 24 * 3600 * 1000)).slice(0, 10);
+    const end = endDate || getLocalDateTimeString().slice(0, 10);
 
     const topSelling = db.prepare(`
       SELECT 
@@ -248,8 +249,8 @@ router.get('/products', authenticate, (req, res, next) => {
 router.get('/export-csv', authenticate, (req, res, next) => {
   try {
     const { type = 'invoices', startDate, endDate } = req.query;
-    const start = startDate || new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const end = endDate || new Date().toISOString().slice(0, 10);
+    const start = startDate || getLocalDateTimeString(new Date(Date.now() - 30 * 24 * 3600 * 1000)).slice(0, 10);
+    const end = endDate || getLocalDateTimeString().slice(0, 10);
 
     let csvContent = '\uFEFF'; // UTF-8 BOM for Excel Arabic support
 

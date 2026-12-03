@@ -21,7 +21,7 @@ function seedDatabase() {
         peak_surcharge_percent, thermal_width, invoice_footer_msg, language, theme
       ) VALUES (
         1, 'PS Lounge Gaming Center', 'PS Lounge Gaming Center', '01012345678', 'شارع النصر - المعادي - القاهرة',
-        'EGP', 'ج.م', 'minute', 15, 0, '18:00', '02:00', 20.0, 80,
+        'EGP', 'ج.م', 'minute', 15, 0, '18:00', '02:00', 20.0, 40,
         'شكراً لزيارتكم لـ PS Lounge Gaming Center! نرجو لكم وقتاً ممتعاً دائماً.', 'ar', 'dark'
       )
     `).run();

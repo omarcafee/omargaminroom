@@ -5,14 +5,20 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { downloadAuthenticatedFile } from '../utils/downloadFile';
+
+function getLocalDateStr(date = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 export default function Reports() {
   const { t, lang } = useLanguage();
   const { authFetch } = useAuth();
 
   const [activeTab, setActiveTab] = useState('sales'); // 'sales', 'gaming', 'products', 'peak'
-  const [startDate, setStartDate] = useState(new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10));
-  const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(() => getLocalDateStr(new Date(Date.now() - 30 * 24 * 3600 * 1000)));
+  const [endDate, setEndDate] = useState(() => getLocalDateStr());
 
   const [salesData, setSalesData] = useState(null);
   const [gamingData, setGamingData] = useState(null);
@@ -46,8 +52,16 @@ export default function Reports() {
     loadReport();
   }, [activeTab, startDate, endDate]);
 
-  const handleExportCSV = (type) => {
-    window.open(`/api/reports/export-csv?type=${type}&startDate=${startDate}&endDate=${endDate}`, '_blank');
+  const handleExportCSV = async (type) => {
+    try {
+      await downloadAuthenticatedFile(
+        authFetch,
+        `/api/reports/export-csv?type=${type}&startDate=${startDate}&endDate=${endDate}`,
+        `${type}_${startDate}_to_${endDate}.csv`
+      );
+    } catch (err) {
+      console.error('Export CSV failed:', err);
+    }
   };
 
   return (

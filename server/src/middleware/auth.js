@@ -2,6 +2,9 @@ const jwt = require('jsonwebtoken');
 const db = require('../db/database');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'ps_cafe_super_secret_jwt_key_2026';
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  console.warn('[Security Warning] JWT_SECRET is not set in environment variables; using default fallback secret.');
+}
 
 function generateToken(user) {
   return jwt.sign(

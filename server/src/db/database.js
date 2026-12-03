@@ -13,7 +13,7 @@ if (!fs.existsSync(dbDir)) {
 
 // If master database in hidden vault does not exist yet, migrate from local fallback if available
 const localTemplate = path.resolve(__dirname, '../../data/ps_cafe.db');
-if (!fs.existsSync(dbPath) && fs.existsSync(localTemplate)) {
+if (path.resolve(dbPath) !== path.resolve(localTemplate) && !fs.existsSync(dbPath) && fs.existsSync(localTemplate)) {
   try {
     fs.copyFileSync(localTemplate, dbPath);
   } catch (e) {

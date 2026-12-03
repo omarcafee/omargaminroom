@@ -1,10 +1,13 @@
 const express = require('express');
 const router = express.Router();
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const db = require('../db/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { logAudit } = require('../middleware/audit');
+const { getDatabasePath } = require('../utils/vaultManager');
+const { getLocalDateTimeString } = require('../utils/dateUtils');
 
 // GET /api/settings
 router.get('/', (req, res, next) => {
@@ -60,7 +63,7 @@ router.put('/', authenticate, authorize('admin'), (req, res, next) => {
       store_name, store_name_en, logo_url || null, phone, address, tax_number || null,
       commercial_reg || null, currency, currency_symbol, round_method, Number(min_charge_minutes),
       peak_hours_enabled ? 1 : 0, peak_start_time, peak_end_time, Number(peak_surcharge_percent),
-      Number(thermal_width), show_logo_on_receipt ? 1 : 0, show_customer_on_receipt ? 1 : 0,
+      Number(thermal_width) || null, show_logo_on_receipt ? 1 : 0, show_customer_on_receipt ? 1 : 0,
       show_cashier_on_receipt ? 1 : 0, invoice_footer_msg, language, theme, Number(auto_refresh_interval)
     );
 
@@ -84,16 +87,28 @@ router.put('/', authenticate, authorize('admin'), (req, res, next) => {
 });
 
 // GET /api/settings/backup/download (Download sqlite file copy)
-router.get('/backup/download', authenticate, authorize('admin'), (req, res, next) => {
+router.get('/backup/download', authenticate, authorize('admin'), async (req, res, next) => {
+  const timestamp = getLocalDateTimeString().slice(0, 10);
+  const tempBackupPath = path.join(os.tmpdir(), `ps_cafe_backup_${Date.now()}.db`);
   try {
-    const dbPath = path.resolve(__dirname, '../../data/ps_cafe.db');
+    const dbPath = getDatabasePath();
     if (!fs.existsSync(dbPath)) {
       return res.status(404).json({ success: false, message: 'ملف قاعدة البيانات غير موجود' });
     }
 
-    const timestamp = new Date().toISOString().slice(0, 10);
-    res.download(dbPath, `ps_cafe_backup_${timestamp}.db`);
+    await db.backup(tempBackupPath);
+    res.download(tempBackupPath, `ps_cafe_backup_${timestamp}.db`, (downloadErr) => {
+      try {
+        if (fs.existsSync(tempBackupPath)) fs.unlinkSync(tempBackupPath);
+      } catch (_) {}
+      if (downloadErr && !res.headersSent) {
+        next(downloadErr);
+      }
+    });
   } catch (err) {
+    try {
+      if (fs.existsSync(tempBackupPath)) fs.unlinkSync(tempBackupPath);
+    } catch (_) {}
     next(err);
   }
 });

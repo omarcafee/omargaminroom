@@ -75,7 +75,7 @@ const translations = {
     card: 'بطاقة بنكية (فيزا / ماستر)',
     wallet: 'محفظة إلكترونية (فودافون كاش / إنستاباي)',
     splitPayment: 'تقسيم الدفع',
-    printThermalReceipt: 'طباعة فاتورة 80mm',
+    printThermalReceipt: 'طباعة فاتورة حرارية',
     confirmCheckout: 'تأكيد السداد وإغلاق الجلسة',
 
     // Shifts
@@ -177,7 +177,7 @@ const translations = {
     card: 'Credit/Debit Card',
     wallet: 'Digital Wallet / InstaPay',
     splitPayment: 'Split Payment',
-    printThermalReceipt: 'Print 80mm Receipt',
+    printThermalReceipt: 'Print Thermal Receipt',
     confirmCheckout: 'Confirm & Close Session',
 
     // Shifts

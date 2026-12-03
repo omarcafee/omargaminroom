@@ -8,7 +8,7 @@
 
 
 🔗 رابط الـ Repo:
-   https://github.com/hmontaser482-oss/mypscafesystem
+   https://github.com/omarcafee/omargaminroom
 
 
 ╔═══════════════════════════════════════════════════════════════════════════╗
@@ -32,7 +32,7 @@
 
 • اختر "Deploy from GitHub repo"
 • لو مطلوب: اعمل "Configure GitHub App"
-• اختر repo: hmontaser482-oss/mypscafesystem
+• اختر repo: omarcafee/omargaminroom
 • اضغط "Deploy Now"
 
 
@@ -52,8 +52,9 @@
 │ NODE_ENV            │  production                                   │
 │ JWT_SECRET          │  ps_lounge_2026_zotech_secret_key            │
 │ CORS_ORIGIN         │  *                                            │
-│ PORT                │  ${{RAILWAY_PUBLIC_PORT}}                     │
+│ TZ                  │  Africa/Cairo                                 │
 └─────────────────────────────────────────────────────────────────────┘
+(ملاحظة: لا تضف متغير PORT يدوياً — Railway يحدده تلقائياً)
 
 
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓

@@ -152,7 +152,9 @@ function registerShutdownHandlers() {
       db.prepare(`
         UPDATE sessions SET updated_at = ? WHERE status IN ('running', 'paused', 'time_expired')
       `).run(nowStr);
-      console.log('[RecoveryEngine] Saved exact state for all active sessions before shutdown.');
+      db.pragma('wal_checkpoint(TRUNCATE)');
+      db.close();
+      console.log('[RecoveryEngine] Saved exact state for all active sessions and flushed database before shutdown.');
     } catch (e) {}
   };
 
