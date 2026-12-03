@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS settings (
     peak_start_time TEXT DEFAULT '18:00',
     peak_end_time TEXT DEFAULT '02:00',
     peak_surcharge_percent REAL DEFAULT 20,
-    thermal_width INTEGER DEFAULT 40, -- 40, 57, or 80
+    thermal_width INTEGER DEFAULT 80, -- 80, 57, or 40
     show_logo_on_receipt INTEGER DEFAULT 1,
     show_customer_on_receipt INTEGER DEFAULT 1,
     show_cashier_on_receipt INTEGER DEFAULT 1,

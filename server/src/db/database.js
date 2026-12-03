@@ -36,4 +36,13 @@ const schemaPath = path.resolve(__dirname, 'schema.sql');
 const schema = fs.readFileSync(schemaPath, 'utf-8');
 db.exec(schema);
 
+// One-time non-destructive migration: ensure 80mm thermal printer default (UP300) without altering any user/device data
+const dbUserVersion = db.pragma('user_version', { simple: true });
+if (dbUserVersion < 1) {
+  try {
+    db.prepare('UPDATE settings SET thermal_width = 80 WHERE id = 1 AND thermal_width = 40').run();
+    db.pragma('user_version = 1');
+  } catch (_) {}
+}
+
 module.exports = db;

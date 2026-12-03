@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, DollarSign, AlertTriangle, Printer, CheckCircle2 } from 'lucide-react';
 import Modal from './Modal';
+import PrintPortal from './PrintPortal';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -94,25 +95,12 @@ export default function CloseShiftModal({ isOpen, onClose, onShiftClosed }) {
         )
       }
     >
-      {shiftReport ? (
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ padding: '0.75rem', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontWeight: 800 }}>
-            تم إغلاق الشيفت بنجاح!
-          </div>
-
-          <style>{`
-            @media print {
-              @page {
-                size: ${shiftReport.store?.thermal_width || 40}mm auto;
-                margin: 0;
-              }
-              .printable-area {
-                width: ${shiftReport.store?.thermal_width || 40}mm !important;
-                max-width: ${shiftReport.store?.thermal_width || 40}mm !important;
-              }
-            }
-          `}</style>
-          <div className={`printable-area thermal-receipt-preview thermal-${shiftReport.store?.thermal_width || 40}`}>
+      {shiftReport ? (() => {
+        const shiftPaperWidth = [40, 57, 80].includes(Number(shiftReport.store?.thermal_width))
+          ? Number(shiftReport.store.thermal_width)
+          : 80;
+        const shiftReceiptNode = (
+          <div className={`printable-area thermal-receipt-preview thermal-${shiftPaperWidth}`}>
             <div className="receipt-header">
               <div className="receipt-title">تقرير إغلاق الشيفت</div>
               <div>الكاشير: {shiftReport.cashier_name}</div>
@@ -148,8 +136,18 @@ export default function CloseShiftModal({ isOpen, onClose, onShiftClosed }) {
               <span>{shiftReport.cash_difference > 0 ? `+${shiftReport.cash_difference}` : shiftReport.cash_difference} ج.م</span>
             </div>
           </div>
-        </div>
-      ) : (
+        );
+
+        return (
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ padding: '0.75rem', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontWeight: 800 }}>
+              تم إغلاق الشيفت بنجاح!
+            </div>
+            {shiftReceiptNode}
+            <PrintPortal paperWidth={shiftPaperWidth}>{shiftReceiptNode}</PrintPortal>
+          </div>
+        );
+      })() : (
         <div>
           {currentShiftData?.activeSessionsCount > 0 && (
             <div style={{ padding: '0.75rem 1rem', background: 'rgba(59, 130, 246, 0.12)', color: '#60a5fa', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', border: '1px solid rgba(59, 130, 246, 0.25)', fontSize: '0.85rem' }}>

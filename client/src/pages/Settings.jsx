@@ -28,7 +28,7 @@ export default function Settings() {
   const [peakStartTime, setPeakStartTime] = useState('18:00');
   const [peakEndTime, setPeakEndTime] = useState('02:00');
   const [peakSurchargePercent, setPeakSurchargePercent] = useState(20);
-  const [thermalWidth, setThermalWidth] = useState(40);
+  const [thermalWidth, setThermalWidth] = useState(80);
   const [footerMsg, setFooterMsg] = useState('');
 
   const loadSettings = async () => {
@@ -49,7 +49,7 @@ export default function Settings() {
         setPeakStartTime(s.peak_start_time || '18:00');
         setPeakEndTime(s.peak_end_time || '02:00');
         setPeakSurchargePercent(s.peak_surcharge_percent || 20);
-        setThermalWidth(s.thermal_width || 40);
+        setThermalWidth(s.thermal_width || 80);
         setFooterMsg(s.invoice_footer_msg || '');
       }
     } catch (err) {
@@ -246,9 +246,9 @@ export default function Settings() {
             <div>
               <label className="form-label">عرض ورق الطابعة:</label>
               <select className="form-control" value={thermalWidth} onChange={(e) => setThermalWidth(e.target.value)}>
-                <option value="40">طابعة 40mm حرارية (الافتراضية)</option>
+                <option value="80">طابعة 80mm حرارية (القياسية - الافتراضية)</option>
                 <option value="57">طابعة 57mm صغيرة</option>
-                <option value="80">طابعة 80mm حرارية (القياسية)</option>
+                <option value="40">طابعة 40mm ميني</option>
               </select>
             </div>
             <div>
