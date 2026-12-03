@@ -250,7 +250,7 @@ router.put('/:id', authenticate, authorize('admin', 'manager'), (req, res, next)
 });
 
 // DELETE /api/devices/:id
-router.delete('/:id', authenticate, authorize('admin'), (req, res, next) => {
+router.delete('/:id', authenticate, authorize('admin', 'manager'), (req, res, next) => {
   try {
     const { id } = req.params;
     const dev = db.prepare('SELECT * FROM devices WHERE id = ?').get(id);
@@ -258,19 +258,24 @@ router.delete('/:id', authenticate, authorize('admin'), (req, res, next) => {
       return res.status(404).json({ success: false, message: 'الجهاز غير موجود' });
     }
 
-    if (dev.current_session_id) {
+    const activeSession = db.prepare(`
+      SELECT id FROM sessions WHERE device_id = ? AND status IN ('running', 'paused', 'time_expired') LIMIT 1
+    `).get(id);
+
+    if (dev.current_session_id || activeSession) {
       return res.status(400).json({ success: false, message: 'لا يمكن حذف الجهاز لوجود جلسة نشطة عليه حالياً' });
     }
 
-    // Check if sessions history exists
-    const hasHistory = db.prepare('SELECT COUNT(*) as c FROM sessions WHERE device_id = ?').get(id);
-    if (hasHistory.c > 0) {
-      // Instead of hard delete which violates foreign keys, soft disable
-      db.prepare("UPDATE devices SET status = 'disabled' WHERE id = ?").run(id);
-      return res.json({ success: true, message: 'تم تعطيل الجهاز بنجاح وحفظ سجلاته التاريخية' });
-    }
+    const runTransaction = db.transaction(() => {
+      db.prepare('DELETE FROM session_transfers WHERE from_device_id = ? OR to_device_id = ?').run(id, id);
+      db.prepare('DELETE FROM bookings WHERE device_id = ?').run(id);
+      db.prepare('DELETE FROM device_maintenance WHERE device_id = ?').run(id);
+      db.prepare('DELETE FROM sessions WHERE device_id = ?').run(id);
+      db.prepare('DELETE FROM devices WHERE id = ?').run(id);
+    });
 
-    db.prepare('DELETE FROM devices WHERE id = ?').run(id);
+    runTransaction();
+
     logAudit({
       userId: req.user.id,
       userName: req.user.full_name,
@@ -278,11 +283,12 @@ router.delete('/:id', authenticate, authorize('admin'), (req, res, next) => {
       entityType: 'device',
       entityId: id,
       previousValue: dev,
+      notes: `حذف الجهاز (${dev.name}) نهائياً`,
       req
     });
 
     broadcast('device:deleted', { id });
-    res.json({ success: true, message: 'تم حذف الجهاز بنجاح' });
+    res.json({ success: true, message: `تم حذف الجهاز (${dev.name}) نهائياً بنجاح` });
   } catch (err) {
     next(err);
   }

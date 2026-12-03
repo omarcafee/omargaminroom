@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 const db = require('../db/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { logAudit } = require('../middleware/audit');
+const { broadcast } = require('../sockets/socketManager');
 
 // GET /api/groups
 router.get('/', (req, res, next) => {
@@ -84,16 +85,37 @@ router.put('/:id', authenticate, authorize('admin', 'manager'), (req, res, next)
 });
 
 // DELETE /api/groups/:id
-router.delete('/:id', authenticate, authorize('admin'), (req, res, next) => {
+router.delete('/:id', authenticate, authorize('admin', 'manager'), (req, res, next) => {
   try {
     const { id } = req.params;
+    const existing = db.prepare('SELECT * FROM groups WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'المجموعة غير موجودة' });
+    }
+
     const devCount = db.prepare('SELECT COUNT(*) as c FROM devices WHERE group_id = ?').get(id);
     if (devCount.c > 0) {
-      return res.status(400).json({ success: false, message: 'لا يمكن حذف المجموعة لوجود أجهزة مرتبطة بها' });
+      return res.status(400).json({
+        success: false,
+        message: `لا يمكن حذف المجموعة لوجود (${devCount.c}) جهاز مرتبط بها. يرجى نقل الأجهزة لمجموعة أخرى أو حذفها أولاً`
+      });
     }
 
     db.prepare('DELETE FROM groups WHERE id = ?').run(id);
-    res.json({ success: true, message: 'تم حذف المجموعة بنجاح' });
+
+    logAudit({
+      userId: req.user.id,
+      userName: req.user.full_name,
+      action: 'GROUP_DELETE',
+      entityType: 'group',
+      entityId: id,
+      previousValue: existing,
+      notes: `حذف المجموعة (${existing.name}) نهائياً`,
+      req
+    });
+
+    broadcast('group:deleted', { id });
+    res.json({ success: true, message: `تم حذف المجموعة (${existing.name}) بنجاح` });
   } catch (err) {
     next(err);
   }

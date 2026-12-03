@@ -24,6 +24,7 @@ export default function DevicesManagement() {
   const [roomModalOpen, setRoomModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [pageMsg, setPageMsg] = useState(null);
 
   // Device form
   const [devName, setDevName] = useState('');
@@ -101,17 +102,46 @@ export default function DevicesManagement() {
     }
   };
 
-  // Delete Device
-  const handleDeleteDevice = async (id) => {
-    if (!confirm('هل تريد حذف/تعطيل هذا الجهاز؟')) return;
+  // Shared delete helper for devices, groups, and rooms
+  const performDelete = async (confirmText, url) => {
+    if (!confirm(confirmText)) return;
+    setPageMsg(null);
     try {
-      const res = await authFetch(`/api/devices/${id}`, { method: 'DELETE' });
-      const d = await res.json();
-      if (!d.success) alert(d.message);
+      const res = await authFetch(url, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setPageMsg({ type: 'error', text: data.message || 'تعذر تنفيذ الحذف' });
+        return;
+      }
+      setPageMsg({ type: 'success', text: data.message || 'تم الحذف بنجاح' });
       loadData();
     } catch (err) {
+      setPageMsg({ type: 'error', text: 'فشل الاتصال بالخادم' });
       console.error(err);
     }
+  };
+
+  const handleDeleteDevice = (dev) =>
+    performDelete(
+      `هل تريد حذف الجهاز "${dev.name}" نهائياً؟ (لن تتأثر الفواتير المسجلة سابقاً)`,
+      `/api/devices/${dev.id}`
+    );
+
+  const handleDeleteGroup = (group) =>
+    performDelete(
+      `هل تريد حذف المجموعة "${group.name}" نهائياً؟`,
+      `/api/groups/${group.id}`
+    );
+
+  const handleDeleteRoom = (room) => {
+    const extraNote =
+      room.devices_count > 0
+        ? `\nسيتم نقل الأجهزة بداخلها (${room.devices_count}) تلقائياً إلى الصالة العامة.`
+        : '';
+    return performDelete(
+      `هل تريد حذف الغرفة "${room.name}" نهائياً؟${extraNote}`,
+      `/api/rooms/${room.id}`
+    );
   };
 
   // Save Group
@@ -182,24 +212,41 @@ export default function DevicesManagement() {
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button
             className={`btn ${activeTab === 'devices' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('devices')}
+            onClick={() => { setPageMsg(null); setActiveTab('devices'); }}
           >
             الأجهزة ({devices.length})
           </button>
           <button
             className={`btn ${activeTab === 'groups' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('groups')}
+            onClick={() => { setPageMsg(null); setActiveTab('groups'); }}
           >
             المجموعات ({groups.length})
           </button>
           <button
             className={`btn ${activeTab === 'rooms' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('rooms')}
+            onClick={() => { setPageMsg(null); setActiveTab('rooms'); }}
           >
             الغرف والرومات ({rooms.length})
           </button>
         </div>
       </div>
+
+      {pageMsg && (
+        <div
+          style={{
+            padding: '0.75rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: 'var(--radius-md)',
+            fontWeight: 700,
+            fontSize: '0.88rem',
+            background: pageMsg.type === 'error' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+            color: pageMsg.type === 'error' ? '#ef4444' : '#10b981',
+            border: `1px solid ${pageMsg.type === 'error' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`
+          }}
+        >
+          {pageMsg.text}
+        </div>
+      )}
 
       {/* TAB 1: DEVICES */}
       {activeTab === 'devices' && (
@@ -208,6 +255,7 @@ export default function DevicesManagement() {
             <button
               className="btn btn-success"
               onClick={() => {
+                setErrorMsg('');
                 setEditingDevice(null);
                 setDevName('');
                 setDevNumber('');
@@ -270,6 +318,7 @@ export default function DevicesManagement() {
                           className="btn btn-icon btn-secondary"
                           style={{ width: 30, height: 30 }}
                           onClick={() => {
+                            setErrorMsg('');
                             setEditingDevice(dev);
                             setDevName(dev.name);
                             setDevNumber(dev.device_number);
@@ -280,13 +329,15 @@ export default function DevicesManagement() {
                             setDevNotes(dev.notes || '');
                             setDeviceModalOpen(true);
                           }}
+                          title="تعديل الجهاز"
                         >
                           <Edit size={14} />
                         </button>
                         <button
                           className="btn btn-icon btn-secondary"
                           style={{ width: 30, height: 30 }}
-                          onClick={() => handleDeleteDevice(dev.id)}
+                          onClick={() => handleDeleteDevice(dev)}
+                          title="حذف الجهاز نهائياً"
                         >
                           <Trash2 size={14} style={{ color: '#ef4444' }} />
                         </button>
@@ -307,6 +358,7 @@ export default function DevicesManagement() {
             <button
               className="btn btn-success"
               onClick={() => {
+                setErrorMsg('');
                 setEditingGroup(null);
                 setGrpName('');
                 setGrpType('PS5');
@@ -343,22 +395,33 @@ export default function DevicesManagement() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>{g.devices_count || 0} جهاز مسجل</span>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.82rem', padding: '0.35rem 0.75rem' }}
-                    onClick={() => {
-                      setEditingGroup(g);
-                      setGrpName(g.name);
-                      setGrpType(g.device_type);
-                      setGrpSingle(g.default_single_price);
-                      setGrpMulti(g.default_multi_price);
-                      setGroupModalOpen(true);
-                    }}
-                  >
-                    تعديل الأسعار
-                  </button>
+                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    <button
+                      className="btn btn-secondary"
+                      style={{ fontSize: '0.82rem', padding: '0.35rem 0.75rem' }}
+                      onClick={() => {
+                        setErrorMsg('');
+                        setEditingGroup(g);
+                        setGrpName(g.name);
+                        setGrpType(g.device_type);
+                        setGrpSingle(g.default_single_price);
+                        setGrpMulti(g.default_multi_price);
+                        setGroupModalOpen(true);
+                      }}
+                    >
+                      تعديل الأسعار
+                    </button>
+                    <button
+                      className="btn btn-icon btn-secondary"
+                      style={{ width: 32, height: 32 }}
+                      onClick={() => handleDeleteGroup(g)}
+                      title="حذف المجموعة نهائياً"
+                    >
+                      <Trash2 size={14} style={{ color: '#ef4444' }} />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -373,6 +436,7 @@ export default function DevicesManagement() {
             <button
               className="btn btn-success"
               onClick={() => {
+                setErrorMsg('');
                 setEditingRoom(null);
                 setRmName('');
                 setRmCapacity(6);
@@ -420,23 +484,34 @@ export default function DevicesManagement() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-dim)' }}>{r.devices_count || 0} أجهزة بداخلها</span>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.82rem', padding: '0.35rem 0.75rem' }}
-                    onClick={() => {
-                      setEditingRoom(r);
-                      setRmName(r.name);
-                      setRmCapacity(r.capacity);
-                      setRmSingle(r.single_price || '');
-                      setRmMulti(r.multi_price || '');
-                      setRmIsVip(!!r.is_vip);
-                      setRoomModalOpen(true);
-                    }}
-                  >
-                    تعديل الغرفة
-                  </button>
+                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    <button
+                      className="btn btn-secondary"
+                      style={{ fontSize: '0.82rem', padding: '0.35rem 0.75rem' }}
+                      onClick={() => {
+                        setErrorMsg('');
+                        setEditingRoom(r);
+                        setRmName(r.name);
+                        setRmCapacity(r.capacity);
+                        setRmSingle(r.single_price || '');
+                        setRmMulti(r.multi_price || '');
+                        setRmIsVip(!!r.is_vip);
+                        setRoomModalOpen(true);
+                      }}
+                    >
+                      تعديل الغرفة
+                    </button>
+                    <button
+                      className="btn btn-icon btn-secondary"
+                      style={{ width: 32, height: 32 }}
+                      onClick={() => handleDeleteRoom(r)}
+                      title="حذف الغرفة نهائياً"
+                    >
+                      <Trash2 size={14} style={{ color: '#ef4444' }} />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -507,6 +582,7 @@ export default function DevicesManagement() {
         }
       >
         <form onSubmit={handleSaveGroup}>
+          {errorMsg && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.85rem' }}>{errorMsg}</div>}
           <div className="form-group">
             <label className="form-label">اسم المجموعة:</label>
             <input type="text" className="form-control" value={grpName} onChange={(e) => setGrpName(e.target.value)} required />
@@ -538,6 +614,7 @@ export default function DevicesManagement() {
         }
       >
         <form onSubmit={handleSaveRoom}>
+          {errorMsg && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.85rem' }}>{errorMsg}</div>}
           <div className="form-group">
             <label className="form-label">اسم الغرفة:</label>
             <input type="text" className="form-control" value={rmName} onChange={(e) => setRmName(e.target.value)} required />

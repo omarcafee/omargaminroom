@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Package, Plus, AlertTriangle, ArrowDownRight, ArrowUpRight,
-  Search, RefreshCw, DollarSign, TrendingUp, Layers
+  Search, RefreshCw, DollarSign, TrendingUp, Layers, Trash2
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import { useAuth } from '../context/AuthContext';
@@ -35,6 +35,7 @@ export default function Inventory() {
   const [minStock, setMinStock] = useState(5);
   const [unit, setUnit] = useState('قطعة');
   const [errorMsg, setErrorMsg] = useState('');
+  const [pageMsg, setPageMsg] = useState(null);
 
   const loadData = async () => {
     try {
@@ -107,6 +108,30 @@ export default function Inventory() {
     }
   };
 
+  const handleDeleteProduct = async (product) => {
+    if (
+      !confirm(
+        `هل أنت متأكد من حذف المنتج "${product.name}" نهائياً؟\nسيتم حذفه من المخزون ونقطة البيع مع الحفاظ على الفواتير السابقة.`
+      )
+    ) {
+      return;
+    }
+    setPageMsg(null);
+    try {
+      const res = await authFetch(`/api/products/${product.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setPageMsg({ type: 'error', text: data.message || 'تعذر حذف المنتج' });
+        return;
+      }
+      setPageMsg({ type: 'success', text: data.message || 'تم حذف المنتج نهائياً' });
+      loadData();
+    } catch (err) {
+      setPageMsg({ type: 'error', text: 'فشل الاتصال بالخادم' });
+      console.error(err);
+    }
+  };
+
   const stats = overview?.stats || {};
   const products = overview?.allProducts || [];
 
@@ -133,6 +158,7 @@ export default function Inventory() {
         <button
           className="btn btn-success"
           onClick={() => {
+            setErrorMsg('');
             setCategoryId(categories[0]?.id || '');
             setProdModalOpen(true);
           }}
@@ -141,6 +167,23 @@ export default function Inventory() {
           إضافة منتج جديد
         </button>
       </div>
+
+      {pageMsg && (
+        <div
+          style={{
+            padding: '0.75rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: 'var(--radius-md)',
+            fontWeight: 700,
+            fontSize: '0.88rem',
+            background: pageMsg.type === 'error' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+            color: pageMsg.type === 'error' ? '#ef4444' : '#10b981',
+            border: `1px solid ${pageMsg.type === 'error' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`
+          }}
+        >
+          {pageMsg.text}
+        </div>
+      )}
 
       {/* Valuation KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
@@ -241,20 +284,31 @@ export default function Inventory() {
                     </span> {p.unit}
                   </td>
                   <td style={{ padding: '0.75rem 1rem' }}>
-                    <button
-                      className="btn btn-secondary"
-                      style={{ fontSize: '0.8rem', padding: '0.35rem 0.65rem' }}
-                      onClick={() => {
-                        setSelectedProduct(p);
-                        setTxType('stock_in');
-                        setTxQty(10);
-                        setTxCost(String(p.cost_price));
-                        setTxNotes('');
-                        setStockTxModalOpen(true);
-                      }}
-                    >
-                      توريد / تسوية
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                      <button
+                        className="btn btn-secondary"
+                        style={{ fontSize: '0.8rem', padding: '0.35rem 0.65rem' }}
+                        onClick={() => {
+                          setErrorMsg('');
+                          setSelectedProduct(p);
+                          setTxType('stock_in');
+                          setTxQty(10);
+                          setTxCost(String(p.cost_price));
+                          setTxNotes('');
+                          setStockTxModalOpen(true);
+                        }}
+                      >
+                        توريد / تسوية
+                      </button>
+                      <button
+                        className="btn btn-icon btn-secondary"
+                        style={{ width: 32, height: 32 }}
+                        onClick={() => handleDeleteProduct(p)}
+                        title="حذف المنتج نهائياً"
+                      >
+                        <Trash2 size={14} style={{ color: '#ef4444' }} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -277,6 +331,7 @@ export default function Inventory() {
         }
       >
         <form onSubmit={handleStockTransaction}>
+          {errorMsg && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.85rem' }}>{errorMsg}</div>}
           <div className="form-group">
             <label className="form-label">نوع الحركة:</label>
             <select className="form-control" value={txType} onChange={(e) => setTxType(e.target.value)}>
@@ -321,6 +376,7 @@ export default function Inventory() {
         }
       >
         <form onSubmit={handleSaveProduct}>
+          {errorMsg && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.85rem' }}>{errorMsg}</div>}
           <div className="form-group">
             <label className="form-label">اسم المنتج:</label>
             <input type="text" className="form-control" value={name} onChange={(e) => setName(e.target.value)} required />

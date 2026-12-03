@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 const db = require('../db/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { logAudit } = require('../middleware/audit');
+const { broadcast } = require('../sockets/socketManager');
 
 // GET /api/rooms
 router.get('/', (req, res, next) => {
@@ -84,16 +85,60 @@ router.put('/:id', authenticate, authorize('admin', 'manager'), (req, res, next)
 });
 
 // DELETE /api/rooms/:id
-router.delete('/:id', authenticate, authorize('admin'), (req, res, next) => {
+router.delete('/:id', authenticate, authorize('admin', 'manager'), (req, res, next) => {
   try {
     const { id } = req.params;
-    const devCount = db.prepare('SELECT COUNT(*) as c FROM devices WHERE room_id = ?').get(id);
-    if (devCount.c > 0) {
-      return res.status(400).json({ success: false, message: 'لا يمكن حذف الغرفة لوجود أجهزة مرتبطة بها حالياً' });
+    const existing = db.prepare('SELECT * FROM rooms WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'الغرفة غير موجودة' });
     }
 
-    db.prepare('DELETE FROM rooms WHERE id = ?').run(id);
-    res.json({ success: true, message: 'تم حذف الغرفة بنجاح' });
+    const activeInRoom = db.prepare(`
+      SELECT COUNT(*) as c
+      FROM devices d
+      LEFT JOIN sessions s ON d.current_session_id = s.id
+      WHERE d.room_id = ?
+        AND (d.status IN ('running', 'paused', 'time_expired') OR s.status IN ('running', 'paused', 'time_expired'))
+    `).get(id);
+
+    if (activeInRoom.c > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'لا يمكن حذف الغرفة لوجود جلسة نشطة على أحد الأجهزة بداخلها حالياً'
+      });
+    }
+
+    const detached = db.prepare('SELECT COUNT(*) as c FROM devices WHERE room_id = ?').get(id).c;
+
+    const runTransaction = db.transaction(() => {
+      db.prepare('UPDATE devices SET room_id = NULL WHERE room_id = ?').run(id);
+      db.prepare('DELETE FROM rooms WHERE id = ?').run(id);
+    });
+
+    runTransaction();
+
+    logAudit({
+      userId: req.user.id,
+      userName: req.user.full_name,
+      action: 'ROOM_DELETE',
+      entityType: 'room',
+      entityId: id,
+      previousValue: existing,
+      notes: `حذف الغرفة (${existing.name}) نهائياً`,
+      req
+    });
+
+    broadcast('room:deleted', { id });
+    if (detached > 0) {
+      broadcast('device:updated', { roomId: id, movedToMain: true });
+    }
+
+    res.json({
+      success: true,
+      message: detached > 0
+        ? `تم حذف الغرفة (${existing.name}) ونقل ${detached} جهاز إلى الصالة العامة`
+        : `تم حذف الغرفة (${existing.name}) بنجاح`
+    });
   } catch (err) {
     next(err);
   }

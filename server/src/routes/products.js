@@ -143,25 +143,48 @@ router.put('/:id', authenticate, authorize('admin', 'manager'), (req, res, next)
   }
 });
 
-// DELETE /api/products/:id
-router.delete('/:id', authenticate, authorize('admin'), (req, res, next) => {
+// DELETE /api/products/:id (Permanent product deletion while preserving past invoice line text)
+router.delete('/:id', authenticate, authorize('admin', 'manager'), (req, res, next) => {
   try {
     const { id } = req.params;
     const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ success: false, message: 'المنتج غير موجود' });
 
-    // Check if transactions or orders exist
-    const ordersCount = db.prepare('SELECT COUNT(*) as c FROM session_orders WHERE product_id = ?').get(id);
-    const invoiceItemsCount = db.prepare('SELECT COUNT(*) as c FROM invoice_items WHERE product_id = ?').get(id);
+    const activeOrdersCount = db.prepare(`
+      SELECT COUNT(*) as c
+      FROM session_orders so
+      JOIN sessions s ON so.session_id = s.id
+      WHERE so.product_id = ? AND s.status IN ('running', 'paused', 'time_expired')
+    `).get(id);
 
-    if (ordersCount.c > 0 || invoiceItemsCount.c > 0) {
-      // Soft disable
-      db.prepare('UPDATE products SET is_active = 0 WHERE id = ?').run(id);
-      return res.json({ success: true, message: 'تم إيقاف تنشيط المنتج بدلاً من حذفه لحفظ السجلات المالية' });
+    if (activeOrdersCount.c > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'لا يمكن حذف المنتج لوجود طلبات مرتبطة بجلسات مفتوحة حالياً'
+      });
     }
 
-    db.prepare('DELETE FROM products WHERE id = ?').run(id);
-    res.json({ success: true, message: 'تم حذف المنتج بنجاح' });
+    const runTransaction = db.transaction(() => {
+      db.prepare('UPDATE invoice_items SET product_id = NULL WHERE product_id = ?').run(id);
+      db.prepare('DELETE FROM session_orders WHERE product_id = ?').run(id);
+      db.prepare('DELETE FROM inventory_transactions WHERE product_id = ?').run(id);
+      db.prepare('DELETE FROM products WHERE id = ?').run(id);
+    });
+
+    runTransaction();
+
+    logAudit({
+      userId: req.user.id,
+      userName: req.user.full_name,
+      action: 'PRODUCT_DELETE',
+      entityType: 'product',
+      entityId: id,
+      previousValue: existing,
+      notes: `حذف المنتج (${existing.name}) نهائياً`,
+      req
+    });
+
+    res.json({ success: true, message: `تم حذف المنتج (${existing.name}) نهائياً بنجاح` });
   } catch (err) {
     next(err);
   }
