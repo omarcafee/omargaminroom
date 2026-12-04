@@ -4,11 +4,11 @@ PRAGMA foreign_keys = ON;
 -- 1. System Settings
 CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY DEFAULT 1,
-    store_name TEXT NOT NULL DEFAULT 'PS Lounge Gaming Center',
-    store_name_en TEXT NOT NULL DEFAULT 'PS Lounge Gaming Center',
+    store_name TEXT NOT NULL DEFAULT 'المستشفي',
+    store_name_en TEXT NOT NULL DEFAULT 'المستشفي',
     logo_url TEXT,
-    phone TEXT DEFAULT '01000000000',
-    address TEXT DEFAULT 'Cairo, Egypt',
+    phone TEXT DEFAULT '01009768354',
+    address TEXT DEFAULT '٥ شارع عيد بحيري - م.البكاري',
     tax_number TEXT,
     commercial_reg TEXT,
     currency TEXT DEFAULT 'EGP',
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS settings (
     show_logo_on_receipt INTEGER DEFAULT 1,
     show_customer_on_receipt INTEGER DEFAULT 1,
     show_cashier_on_receipt INTEGER DEFAULT 1,
-    invoice_footer_msg TEXT DEFAULT 'شكراً لزيارتكم! نتمنى لكم يوماً رائعاً ونتشرف بحضوركم دائماً',
+    invoice_footer_msg TEXT DEFAULT 'شكرا لزيارتكم المستشفي بلايستيشن كافيه',
     language TEXT DEFAULT 'ar',
     theme TEXT DEFAULT 'dark',
     auto_refresh_interval INTEGER DEFAULT 5000,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS groups (
     name TEXT NOT NULL,
     name_en TEXT,
     description TEXT,
-    device_type TEXT NOT NULL DEFAULT 'PS5', -- 'PS5', 'PS4', 'PS5 Pro'
+    device_type TEXT NOT NULL DEFAULT 'PS4', -- 'PS5', 'PS4', 'PS5 Pro'
     default_single_price REAL NOT NULL DEFAULT 80.0,
     default_multi_price REAL NOT NULL DEFAULT 120.0,
     fixed_price_1h_single REAL,
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS devices (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     device_number TEXT NOT NULL,
-    device_type TEXT NOT NULL DEFAULT 'PS5',
+    device_type TEXT NOT NULL DEFAULT 'PS4',
     serial_number TEXT,
     group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE RESTRICT,
     room_id TEXT REFERENCES rooms(id) ON DELETE SET NULL,

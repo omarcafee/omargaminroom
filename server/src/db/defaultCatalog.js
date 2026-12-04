@@ -47,8 +47,8 @@ const MENU_PRODUCTS = [
 
 const DEFAULT_GROUPS = [
   { id: 'grp_ps4_std', name: 'الصالة العامة PS4', name_en: 'Main Hall PS4', description: 'أجهزة بلايستيشن 4 بالصالة العامة', device_type: 'PS4', default_single_price: 40.0, default_multi_price: 60.0 },
-  { id: 'grp_rooms_std', name: 'غرف عادية (Rooms)', name_en: 'Standard Rooms', description: 'غرف خاصة عادية', device_type: 'PS5', default_single_price: 60.0, default_multi_price: 80.0 },
-  { id: 'grp_ps5_vip', name: 'غرف VIP', name_en: 'VIP Rooms', description: 'غرف VIP خاصة', device_type: 'PS5', default_single_price: 80.0, default_multi_price: 100.0 }
+  { id: 'grp_rooms_std', name: 'غرف عادية (Rooms)', name_en: 'Standard Rooms', description: 'غرف خاصة عادية', device_type: 'PS4', default_single_price: 60.0, default_multi_price: 80.0 },
+  { id: 'grp_ps5_vip', name: 'غرف VIP', name_en: 'VIP Rooms', description: 'غرف VIP خاصة', device_type: 'PS4', default_single_price: 80.0, default_multi_price: 100.0 }
 ];
 
 const DEFAULT_ROOMS = [
@@ -64,10 +64,10 @@ const DEFAULT_DEVICES = [
   { id: 'dev_02', name: 'PS4 #2', device_number: '02', device_type: 'PS4', serial_number: 'PS4-02', group_id: 'grp_ps4_std', room_id: 'room_main', notes: 'جهاز PS4 بالصالة العامة' },
   { id: 'dev_03', name: 'PS4 #3', device_number: '03', device_type: 'PS4', serial_number: 'PS4-03', group_id: 'grp_ps4_std', room_id: 'room_main', notes: 'جهاز PS4 بالصالة العامة' },
   { id: 'dev_04', name: 'PS4 #4', device_number: '04', device_type: 'PS4', serial_number: 'PS4-04', group_id: 'grp_ps4_std', room_id: 'room_main', notes: 'جهاز PS4 بالصالة العامة' },
-  { id: 'dev_room1', name: 'Room 1', device_number: 'R1', device_type: 'PS5', serial_number: 'RM-01', group_id: 'grp_rooms_std', room_id: 'room_1', notes: 'جهاز غرفة Room 1' },
-  { id: 'dev_room2', name: 'Room 2', device_number: 'R2', device_type: 'PS5', serial_number: 'RM-02', group_id: 'grp_rooms_std', room_id: 'room_2', notes: 'جهاز غرفة Room 2' },
-  { id: 'dev_vip1', name: 'VIP 1', device_number: 'V1', device_type: 'PS5', serial_number: 'VIP-01', group_id: 'grp_ps5_vip', room_id: 'room_vip_1', notes: 'جهاز غرفة VIP 1' },
-  { id: 'dev_vip2', name: 'VIP 2', device_number: 'V2', device_type: 'PS5', serial_number: 'VIP-02', group_id: 'grp_ps5_vip', room_id: 'room_vip_2', notes: 'جهاز غرفة VIP 2' }
+  { id: 'dev_room1', name: 'Room 1', device_number: 'R1', device_type: 'PS4', serial_number: 'RM-01', group_id: 'grp_rooms_std', room_id: 'room_1', notes: 'جهاز غرفة Room 1' },
+  { id: 'dev_room2', name: 'Room 2', device_number: 'R2', device_type: 'PS4', serial_number: 'RM-02', group_id: 'grp_rooms_std', room_id: 'room_2', notes: 'جهاز غرفة Room 2' },
+  { id: 'dev_vip1', name: 'VIP 1', device_number: 'V1', device_type: 'PS4', serial_number: 'VIP-01', group_id: 'grp_ps5_vip', room_id: 'room_vip_1', notes: 'جهاز غرفة VIP 1' },
+  { id: 'dev_vip2', name: 'VIP 2', device_number: 'V2', device_type: 'PS4', serial_number: 'VIP-02', group_id: 'grp_ps5_vip', room_id: 'room_vip_2', notes: 'جهاز غرفة VIP 2' }
 ];
 
 const LEGACY_SEED_PRODUCT_IDS = [

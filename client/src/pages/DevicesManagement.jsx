@@ -29,7 +29,7 @@ export default function DevicesManagement() {
   // Device form
   const [devName, setDevName] = useState('');
   const [devNumber, setDevNumber] = useState('');
-  const [devType, setDevType] = useState('PS5');
+  const [devType, setDevType] = useState('PS4');
   const [devSerial, setDevSerial] = useState('');
   const [devGroupId, setDevGroupId] = useState('');
   const [devRoomId, setDevRoomId] = useState('');
@@ -37,7 +37,7 @@ export default function DevicesManagement() {
 
   // Group form
   const [grpName, setGrpName] = useState('');
-  const [grpType, setGrpType] = useState('PS5');
+  const [grpType, setGrpType] = useState('PS4');
   const [grpSingle, setGrpSingle] = useState(80);
   const [grpMulti, setGrpMulti] = useState(120);
 
@@ -259,7 +259,7 @@ export default function DevicesManagement() {
                 setEditingDevice(null);
                 setDevName('');
                 setDevNumber('');
-                setDevType('PS5');
+                setDevType('PS4');
                 setDevSerial('');
                 setDevGroupId(groups[0]?.id || '');
                 setDevRoomId('');
@@ -364,7 +364,7 @@ export default function DevicesManagement() {
                 setErrorMsg('');
                 setEditingGroup(null);
                 setGrpName('');
-                setGrpType('PS5');
+                setGrpType('PS4');
                 setGrpSingle(80);
                 setGrpMulti(120);
                 setGroupModalOpen(true);

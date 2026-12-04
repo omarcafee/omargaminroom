@@ -42,7 +42,7 @@ const existingUsersCount = db.prepare('SELECT COUNT(*) as c FROM users').get().c
 
 if (existingUsersCount === 0) {
   // Brand new database: seedDatabase() will populate latest defaults right after this
-  db.pragma('user_version = 2');
+  db.pragma('user_version = 3');
 } else {
   if (dbUserVersion < 1) {
     try {
@@ -185,6 +185,31 @@ if (existingUsersCount === 0) {
       db.pragma('user_version = 2');
     } catch (migErr) {
       console.error('[DB Migration v2 Warning]:', migErr.message);
+    }
+  }
+
+  if (dbUserVersion < 3) {
+    try {
+      db.transaction(() => {
+        // Ensure all groups & devices default to PS4 (no PS5 devices)
+        db.prepare("UPDATE groups SET device_type = 'PS4' WHERE device_type = 'PS5' OR id IN ('grp_ps4_std', 'grp_rooms_std', 'grp_ps5_vip')").run();
+        db.prepare("UPDATE devices SET device_type = 'PS4' WHERE device_type = 'PS5' OR id IN ('dev_01', 'dev_02', 'dev_03', 'dev_04', 'dev_room1', 'dev_room2', 'dev_vip1', 'dev_vip2')").run();
+        db.prepare("UPDATE games SET platform = 'PS4' WHERE platform = 'PS5' AND id IN ('gm_01', 'gm_02', 'gm_03', 'gm_04', 'gm_05', 'gm_06')").run();
+
+        // Update store profile defaults cleanly without touching devices/invoices
+        db.prepare(`
+          UPDATE settings
+          SET store_name = 'المستشفي',
+              store_name_en = 'المستشفي',
+              phone = '01009768354',
+              address = '٥ شارع عيد بحيري - م.البكاري',
+              invoice_footer_msg = 'شكرا لزيارتكم المستشفي بلايستيشن كافيه'
+          WHERE id = 1
+        `).run();
+      })();
+      db.pragma('user_version = 3');
+    } catch (migErr) {
+      console.error('[DB Migration v3 Warning]:', migErr.message);
     }
   }
 }

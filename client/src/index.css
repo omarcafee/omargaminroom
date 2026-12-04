@@ -793,13 +793,15 @@ body {
   background: #ffffff;
   color: #000000;
   padding: 18px 12px;
-  font-family: 'JetBrains Mono', monospace, 'Courier New';
+  font-family: 'Cairo', 'Tahoma', 'Arial', sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.45;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   border-radius: 4px;
   text-align: start;
   box-sizing: border-box;
+  direction: rtl;
 }
 
 .thermal-receipt-preview.thermal-40 {
@@ -886,20 +888,80 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 4px;
+  gap: 6px;
   margin-bottom: 3px;
 }
 
-.receipt-table-row {
-  gap: 0;
+.receipt-section-block {
+  margin-bottom: 8px;
 }
 
-.receipt-table-row > span {
-  min-width: 0;
+.receipt-section-title {
+  font-weight: 700;
+  font-size: 0.95em;
+  margin-bottom: 3px;
+  color: #000000;
+}
+
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: inherit;
+}
+
+.receipt-table th,
+.receipt-table td {
+  padding: 3px 2px;
+  vertical-align: top;
+  font-size: inherit;
+  line-height: 1.35;
+}
+
+.receipt-table thead th {
+  font-weight: 700;
+  border-bottom: 1px solid #000000;
+  white-space: nowrap;
+  text-align: start;
+}
+
+.receipt-table tbody td {
+  border-bottom: 1px dotted #999999;
+}
+
+.receipt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.receipt-table .receipt-name-col {
+  width: 100%;
   overflow-wrap: break-word;
-  word-break: break-word;
-  padding-inline: 1px;
-  box-sizing: border-box;
+  word-break: normal;
+}
+
+.receipt-table .receipt-num-col {
+  white-space: nowrap;
+  text-align: center;
+  padding-inline: 4px;
+}
+
+.receipt-table .receipt-total-col {
+  white-space: nowrap;
+  text-align: end;
+  font-weight: 700;
+  padding-inline-start: 4px;
+}
+
+.receipt-sub-duration {
+  display: block;
+  font-size: 0.88em;
+  color: #333333;
+}
+
+.receipt-brand {
+  margin-top: 2px;
+  font-size: 0.92em;
+  color: #333333;
 }
 
 .receipt-row.bold {

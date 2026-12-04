@@ -26,9 +26,9 @@ function seedDatabase() {
         round_method, min_charge_minutes, peak_hours_enabled, peak_start_time, peak_end_time,
         peak_surcharge_percent, thermal_width, invoice_footer_msg, language, theme
       ) VALUES (
-        1, 'PS Lounge Gaming Center', 'PS Lounge Gaming Center', '01012345678', 'شارع النصر - المعادي - القاهرة',
+        1, 'المستشفي', 'المستشفي', '01009768354', '٥ شارع عيد بحيري - م.البكاري',
         'EGP', 'ج.م', 'minute', 15, 0, '18:00', '02:00', 20.0, 80,
-        'شكراً لزيارتكم لـ PS Lounge Gaming Center! نرجو لكم وقتاً ممتعاً دائماً.', 'ar', 'dark'
+        'شكرا لزيارتكم المستشفي بلايستيشن كافيه', 'ar', 'dark'
       )
     `).run();
 
@@ -110,12 +110,12 @@ function seedDatabase() {
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
 
-    insertGame.run('gm_01', 'EA SPORTS FC 25', 'PS5', 'رياضة / كرة قدم', 1, 4, 'اللعبة الأكثر طلباً بالصالة');
-    insertGame.run('gm_02', 'Tekken 8', 'PS5', 'قتال / Fighting', 1, 2, 'أحدث جزء قتالي بدقة 4K 60FPS');
-    insertGame.run('gm_03', 'Mortal Kombat 1', 'PS5', 'قتال / Fighting', 1, 2, 'مفضلة لدى التحديات الثنائية');
-    insertGame.run('gm_04', 'GTA V', 'PS5', 'أكشن / عالم مفتوح', 0, 1, 'طور القصة والأونلاين');
-    insertGame.run('gm_05', 'Call of Duty: MW III', 'PS5', 'تصويب / شوتر', 1, 2, 'Split-Screen مع ميزة أونلاين');
-    insertGame.run('gm_06', 'WWE 2K24', 'PS5', 'رياضة / مصارعة', 1, 4, 'أطوار متعددة وسريعة');
+    insertGame.run('gm_01', 'EA SPORTS FC 25', 'PS4', 'رياضة / كرة قدم', 1, 4, 'اللعبة الأكثر طلباً بالصالة');
+    insertGame.run('gm_02', 'Tekken 8', 'PS4', 'قتال / Fighting', 1, 2, 'أحدث جزء قتالي');
+    insertGame.run('gm_03', 'Mortal Kombat 1', 'PS4', 'قتال / Fighting', 1, 2, 'مفضلة لدى التحديات الثنائية');
+    insertGame.run('gm_04', 'GTA V', 'PS4', 'أكشن / عالم مفتوح', 0, 1, 'طور القصة والأونلاين');
+    insertGame.run('gm_05', 'Call of Duty: MW III', 'PS4', 'تصويب / شوتر', 1, 2, 'Split-Screen مع ميزة أونلاين');
+    insertGame.run('gm_06', 'WWE 2K24', 'PS4', 'رياضة / مصارعة', 1, 4, 'أطوار متعددة وسريعة');
 
     // 8. Product Categories
     const insertCategory = db.prepare(`
