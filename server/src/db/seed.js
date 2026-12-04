@@ -1,6 +1,12 @@
 const db = require('./database');
 const bcrypt = require('bcryptjs');
-const { v4: uuidv4 } = require('uuid');
+const {
+  MENU_CATEGORIES,
+  MENU_PRODUCTS,
+  DEFAULT_GROUPS,
+  DEFAULT_ROOMS,
+  DEFAULT_DEVICES
+} = require('./defaultCatalog');
 
 function seedDatabase() {
   console.log('Seeding database with realistic PlayStation Lounge data...');
@@ -76,37 +82,27 @@ function seedDatabase() {
       INSERT INTO groups (id, name, name_en, description, device_type, default_single_price, default_multi_price, fixed_price_1h_single, fixed_price_1h_multi)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-
-    insertGroup.run('grp_ps5_std', 'PlayStation 5 عادي', 'PS5 Standard', 'أجهزة بلايستيشن 5 شاشات 55 بوصة 4K', 'PS5', 80.0, 120.0, 80.0, 120.0);
-    insertGroup.run('grp_ps4_std', 'PlayStation 4 اقتصادي', 'PS4 Standard', 'أجهزة بلايستيشن 4 شاشات 43 بوصة Full HD', 'PS4', 50.0, 80.0, 50.0, 80.0);
-    insertGroup.run('grp_ps5_vip', 'VIP PlayStation Lounge', 'VIP Lounge', 'غرف خاصة شاشات 65 بوصة OLED + كنب مريح وساوند سيستم', 'PS5', 150.0, 200.0, 150.0, 200.0);
+    for (const g of DEFAULT_GROUPS) {
+      insertGroup.run(g.id, g.name, g.name_en, g.description, g.device_type, g.default_single_price, g.default_multi_price, g.default_single_price, g.default_multi_price);
+    }
 
     // 5. Rooms
     const insertRoom = db.prepare(`
       INSERT INTO rooms (id, name, name_en, description, capacity, single_price, multi_price, is_vip, status)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')
     `);
-
-    insertRoom.run('room_main', 'الصالة الرئيسية', 'Main Hall', 'الصالة العامة المفتوحة', 30, null, null, 0);
-    insertRoom.run('room_vip_1', 'غرفة VIP 1 (Black Edition)', 'VIP Room 1', 'غرفة VIP خاصة مجهزة بـ 2 شاشة 65 بوصة وكراسي ليزي بوي', 6, 150.0, 200.0, 1);
-    insertRoom.run('room_vip_2', 'غرفة VIP 2 (Royal Suite)', 'VIP Room 2', 'جناح ملكي خاص لعشاق التنافس والبطولات', 8, 180.0, 240.0, 1);
+    for (const r of DEFAULT_ROOMS) {
+      insertRoom.run(r.id, r.name, r.name_en, r.description, r.capacity, r.single_price, r.multi_price, r.is_vip);
+    }
 
     // 6. Devices
     const insertDevice = db.prepare(`
       INSERT INTO devices (id, name, device_number, device_type, serial_number, group_id, room_id, status, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'available', ?)
     `);
-
-    insertDevice.run('dev_01', 'PS5 #01', '01', 'PS5', 'CFI-1216A-01', 'grp_ps5_std', 'room_main', 'available', 'جهاز رئيسي بالصالة');
-    insertDevice.run('dev_02', 'PS5 #02', '02', 'PS5', 'CFI-1216A-02', 'grp_ps5_std', 'room_main', 'available', 'شاشة سامسونج 55');
-    insertDevice.run('dev_03', 'PS5 #03', '03', 'PS5', 'CFI-1216A-03', 'grp_ps5_std', 'room_main', 'available', 'دراعين لاسلكي أصليين');
-    insertDevice.run('dev_04', 'PS5 #04', '04', 'PS5', 'CFI-1216A-04', 'grp_ps5_std', 'room_main', 'available', 'دراع إضافي متوفر');
-    insertDevice.run('dev_05', 'PS5 #05', '05', 'PS5', 'CFI-1216A-05', 'grp_ps5_std', 'room_main', 'available', 'بجوار البار');
-    insertDevice.run('dev_vip1', 'PS5 VIP #01', 'V1', 'PS5', 'CFI-1216A-V1', 'grp_ps5_vip', 'room_vip_1', 'available', 'غرفة VIP 1 شاشة OLED 65');
-    insertDevice.run('dev_vip2', 'PS5 VIP #02', 'V2', 'PS5', 'CFI-1216A-V2', 'grp_ps5_vip', 'room_vip_2', 'available', 'غرفة VIP 2 رويال');
-    insertDevice.run('dev_06', 'PS4 #01', '06', 'PS4', 'CUH-7216B-01', 'grp_ps4_std', 'room_main', 'available', 'بلايستيشن 4 برو');
-    insertDevice.run('dev_07', 'PS4 #02', '07', 'PS4', 'CUH-7216B-02', 'grp_ps4_std', 'room_main', 'available', 'شاشة 43 بوصة');
-    insertDevice.run('dev_08', 'PS4 #03', '08', 'PS4', 'CUH-7216B-03', 'grp_ps4_std', 'room_main', 'available', 'بلايستيشن 4');
+    for (const d of DEFAULT_DEVICES) {
+      insertDevice.run(d.id, d.name, d.device_number, d.device_type, d.serial_number, d.group_id, d.room_id, d.notes);
+    }
 
     // 7. Games Catalog
     const insertGame = db.prepare(`
@@ -126,32 +122,18 @@ function seedDatabase() {
       INSERT INTO product_categories (id, name, name_en, icon, sort_order)
       VALUES (?, ?, ?, ?, ?)
     `);
+    for (const c of MENU_CATEGORIES) {
+      insertCategory.run(c.id, c.name, c.name_en, c.icon, c.sort_order);
+    }
 
-    insertCategory.run('cat_soft_drinks', 'مشروبات غازية', 'Soft Drinks', 'Coffee', 1);
-    insertCategory.run('cat_water_juice', 'مياه وعصائر', 'Water & Juices', 'GlassWater', 2);
-    insertCategory.run('cat_energy', 'مشروبات طاقة', 'Energy Drinks', 'Zap', 3);
-    insertCategory.run('cat_hot_drinks', 'مشروبات ساخنة', 'Hot Drinks', 'Flame', 4);
-    insertCategory.run('cat_snacks', 'سناكس ومقرمشات', 'Snacks & Chips', 'Cookie', 5);
-    insertCategory.run('cat_food', 'وجبات خفيفة ونودلز', 'Quick Bites', 'Utensils', 6);
-
-    // 9. Products
+    // 9. Products (Exact Menu Items & Selling Prices, Qty=100, Cost=0)
     const insertProduct = db.prepare(`
       INSERT INTO products (id, name, name_en, category_id, sku, barcode, selling_price, cost_price, stock_quantity, min_stock_alert, unit)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-
-    insertProduct.run('prod_coca', 'كوكاكولا كانز 330 مل', 'Coca Cola Can', 'cat_soft_drinks', 'CAN-COCA', '5449000000996', 25.0, 16.0, 50, 12, 'كانز');
-    insertProduct.run('prod_pepsi', 'بيبسي كانز 330 مل', 'Pepsi Can', 'cat_soft_drinks', 'CAN-PEPSI', '012000000133', 25.0, 16.0, 50, 12, 'كانز');
-    insertProduct.run('prod_seven', 'سفن أب كانز 330 مل', '7Up Can', 'cat_soft_drinks', 'CAN-7UP', '012000000155', 25.0, 16.0, 50, 10, 'كانز');
-    insertProduct.run('prod_water', 'مياه معدنية 600 مل', 'Mineral Water', 'cat_water_juice', 'WAT-600', '622111111111', 12.0, 6.0, 60, 20, 'زجاجة');
-    insertProduct.run('prod_redbull', 'ريد بول مشروب طاقة 250 مل', 'Red Bull 250ml', 'cat_energy', 'ENG-REDBULL', '9002490100070', 60.0, 42.0, 30, 6, 'كانز');
-    insertProduct.run('prod_espresso', 'إسبريسو سينجل', 'Single Espresso', 'cat_hot_drinks', 'HOT-ESP', 'HOT-001', 30.0, 10.0, 100, 15, 'كوب');
-    insertProduct.run('prod_turk_coffee', 'قهوة تركي مخصوص', 'Turkish Coffee', 'cat_hot_drinks', 'HOT-TURK', 'HOT-002', 25.0, 8.0, 100, 15, 'فنجان');
-    insertProduct.run('prod_tea', 'شاي أحمر / أخضر', 'Hot Tea', 'cat_hot_drinks', 'HOT-TEA', 'HOT-003', 15.0, 4.0, 150, 20, 'كوب');
-    insertProduct.run('prod_doritos', 'دوريتوس جبنة ناتشو / حار', 'Doritos Chips', 'cat_snacks', 'SNK-DORITOS', '622123456789', 20.0, 13.0, 40, 8, 'كيس');
-    insertProduct.run('prod_chipsy', 'شيبسي ملح وخل كبير', 'Chipsy Salt & Vinegar', 'cat_snacks', 'SNK-CHIPSY', '622987654321', 15.0, 9.5, 40, 8, 'كيس');
-    insertProduct.run('prod_indomie', 'إندومي كاب خضار / فراخ', 'Indomie Cup', 'cat_food', 'FOD-INDOMIE', '089686010001', 25.0, 15.0, 40, 10, 'علبة');
-    insertProduct.run('prod_burger', 'ساندوتش برجر لحم / فراخ', 'Beef Burger Sandwich', 'cat_food', 'FOD-BURGER', 'FOD-001', 65.0, 40.0, 20, 5, 'ساندوتش');
+    for (const p of MENU_PRODUCTS) {
+      insertProduct.run(p.id, p.name, p.name_en, p.category_id, p.sku, null, p.selling_price, p.cost_price, p.stock_quantity, p.min_stock_alert, p.unit);
+    }
 
     // 10. Audit Log
     db.prepare(`

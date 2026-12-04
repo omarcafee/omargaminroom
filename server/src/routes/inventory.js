@@ -50,10 +50,10 @@ router.get('/overview', (req, res, next) => {
   }
 });
 
-// POST /api/inventory/transaction (Stock in, adjustment, waste, damage)
+// POST /api/inventory/transaction (Stock in, adjustment, waste, damage, and price adjustments)
 router.post('/transaction', authenticate, authorize('admin', 'manager'), (req, res, next) => {
   try {
-    const { productId, type, quantity, unitCost, notes } = req.body;
+    const { productId, type, quantity, unitCost, sellingPrice, notes } = req.body;
     // type: 'stock_in', 'stock_out', 'adjustment', 'damaged', 'waste'
 
     if (!productId || !type || quantity === undefined) {
@@ -61,7 +61,24 @@ router.post('/transaction', authenticate, authorize('admin', 'manager'), (req, r
     }
 
     const qty = Number(quantity);
-    if (qty <= 0) return res.status(400).json({ success: false, message: 'الكمية يجب أن تكون أكبر من الصفر' });
+    if (Number.isNaN(qty) || (type === 'adjustment' ? qty < 0 : qty <= 0)) {
+      return res.status(400).json({
+        success: false,
+        message: type === 'adjustment' ? 'الكمية يجب أن تكون صفر أو أكبر' : 'الكمية يجب أن تكون أكبر من الصفر'
+      });
+    }
+
+    const hasCost = unitCost !== undefined && unitCost !== null && unitCost !== '';
+    const hasSelling = sellingPrice !== undefined && sellingPrice !== null && sellingPrice !== '';
+    const nextCost = hasCost ? Number(unitCost) : null;
+    const nextSelling = hasSelling ? Number(sellingPrice) : null;
+
+    if (nextCost !== null && (Number.isNaN(nextCost) || nextCost < 0)) {
+      return res.status(400).json({ success: false, message: 'سعر الشراء غير صالح' });
+    }
+    if (nextSelling !== null && (Number.isNaN(nextSelling) || nextSelling < 0)) {
+      return res.status(400).json({ success: false, message: 'سعر البيع غير صالح' });
+    }
 
     const product = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
     if (!product) return res.status(404).json({ success: false, message: 'المنتج غير موجود' });
@@ -82,13 +99,28 @@ router.post('/transaction', authenticate, authorize('admin', 'manager'), (req, r
     const nowStr = getLocalDateTimeString();
 
     const runTransaction = db.transaction(() => {
-      db.prepare('UPDATE products SET stock_quantity = ?, cost_price = COALESCE(?, cost_price) WHERE id = ?')
-        .run(newStock, unitCost ? Number(unitCost) : null, productId);
+      db.prepare(`
+        UPDATE products
+        SET stock_quantity = ?,
+            cost_price = COALESCE(?, cost_price),
+            selling_price = COALESCE(?, selling_price)
+        WHERE id = ?
+      `).run(newStock, nextCost, nextSelling, productId);
 
       db.prepare(`
         INSERT INTO inventory_transactions (id, product_id, type, quantity, unit_cost, unit_price, notes, created_by, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(txId, productId, type, qty, unitCost ? Number(unitCost) : product.cost_price, product.selling_price, notes || null, req.user.id, nowStr);
+      `).run(
+        txId,
+        productId,
+        type,
+        qty,
+        nextCost !== null ? nextCost : product.cost_price,
+        nextSelling !== null ? nextSelling : product.selling_price,
+        notes || null,
+        req.user.id,
+        nowStr
+      );
     });
 
     runTransaction();
@@ -99,14 +131,21 @@ router.post('/transaction', authenticate, authorize('admin', 'manager'), (req, r
       action: 'INVENTORY_TRANSACTION',
       entityType: 'inventory',
       entityId: txId,
-      newValue: { productId, type, quantity: qty, newStock },
+      newValue: {
+        productId,
+        type,
+        quantity: qty,
+        newStock,
+        costPrice: nextCost !== null ? nextCost : product.cost_price,
+        sellingPrice: nextSelling !== null ? nextSelling : product.selling_price
+      },
       notes: `حركة مخزنية (${type}) للمنتج ${product.name}`,
       req
     });
 
     res.json({
       success: true,
-      message: 'تم تسجيل الحركة وتحديث رصيد المخزون بنجاح',
+      message: 'تم تسجيل الحركة وتحديث الرصيد والأسعار بنجاح',
       newStockQuantity: newStock
     });
   } catch (err) {

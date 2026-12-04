@@ -24,14 +24,15 @@ export default function Inventory() {
   const [txType, setTxType] = useState('stock_in'); // 'stock_in', 'stock_out', 'damaged', 'waste', 'adjustment'
   const [txQty, setTxQty] = useState(10);
   const [txCost, setTxCost] = useState('');
+  const [txSellingPrice, setTxSellingPrice] = useState('');
   const [txNotes, setTxNotes] = useState('');
 
   // Product form
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [sellingPrice, setSellingPrice] = useState(25);
-  const [costPrice, setCostPrice] = useState(16);
-  const [initialStock, setInitialStock] = useState(24);
+  const [sellingPrice, setSellingPrice] = useState(20);
+  const [costPrice, setCostPrice] = useState(0);
+  const [initialStock, setInitialStock] = useState(100);
   const [minStock, setMinStock] = useState(5);
   const [unit, setUnit] = useState('قطعة');
   const [errorMsg, setErrorMsg] = useState('');
@@ -94,7 +95,8 @@ export default function Inventory() {
           productId: selectedProduct.id,
           type: txType,
           quantity: Number(txQty),
-          unitCost: txCost ? Number(txCost) : null,
+          unitCost: txCost !== '' ? Number(txCost) : null,
+          sellingPrice: txSellingPrice !== '' ? Number(txSellingPrice) : null,
           notes: txNotes
         })
       });
@@ -291,9 +293,10 @@ export default function Inventory() {
                         onClick={() => {
                           setErrorMsg('');
                           setSelectedProduct(p);
-                          setTxType('stock_in');
-                          setTxQty(10);
-                          setTxCost(String(p.cost_price));
+                          setTxType('adjustment');
+                          setTxQty(p.stock_quantity);
+                          setTxCost(String(p.cost_price ?? 0));
+                          setTxSellingPrice(String(p.selling_price ?? 0));
                           setTxNotes('');
                           setStockTxModalOpen(true);
                         }}
@@ -334,26 +337,66 @@ export default function Inventory() {
           {errorMsg && <div style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.85rem' }}>{errorMsg}</div>}
           <div className="form-group">
             <label className="form-label">نوع الحركة:</label>
-            <select className="form-control" value={txType} onChange={(e) => setTxType(e.target.value)}>
+            <select
+              className="form-control"
+              value={txType}
+              onChange={(e) => {
+                const nextType = e.target.value;
+                setTxType(nextType);
+                if (nextType === 'adjustment' && selectedProduct) {
+                  setTxQty(selectedProduct.stock_quantity);
+                } else if (nextType === 'stock_in') {
+                  setTxQty(10);
+                }
+              }}
+            >
+              <option value="adjustment">⚙️ تسوية وجرد وتعديل الأسعار (Adjustment)</option>
               <option value="stock_in">📦 توريد شحنة جديدة (Stock In)</option>
-              <option value="adjustment">⚙️ تسوية وجرد (Adjust to target)</option>
               <option value="damaged">💥 هالك وتالف (Damaged)</option>
               <option value="waste">🗑️ استهلاك ضيافة / بوفيه (Waste)</option>
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
-            <div>
-              <label className="form-label">الكمية:</label>
-              <input type="number" min="1" className="form-control" value={txQty} onChange={(e) => setTxQty(Number(e.target.value))} required />
-            </div>
-            {txType === 'stock_in' && (
-              <div>
-                <label className="form-label">سعر تكلفة الشراء للقطعة:</label>
-                <input type="number" step="0.5" className="form-control" value={txCost} onChange={(e) => setTxCost(e.target.value)} />
-              </div>
-            )}
+          <div className="form-group">
+            <label className="form-label">
+              {txType === 'adjustment' ? 'الرصيد الفعلي بالمخزن (الكمية الجديدة):' : 'الكمية:'}
+            </label>
+            <input
+              type="number"
+              min={txType === 'adjustment' ? '0' : '1'}
+              className="form-control"
+              value={txQty}
+              onChange={(e) => setTxQty(Number(e.target.value))}
+              required
+            />
           </div>
+
+          {(txType === 'stock_in' || txType === 'adjustment') && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
+              <div>
+                <label className="form-label">سعر البيع للجمهور (ج.م):</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  className="form-control"
+                  value={txSellingPrice}
+                  onChange={(e) => setTxSellingPrice(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="form-label">سعر الشراء / التكلفة (ج.م):</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  className="form-control"
+                  value={txCost}
+                  onChange={(e) => setTxCost(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="form-group">
             <label className="form-label">ملاحظات الحركة:</label>
@@ -398,11 +441,11 @@ export default function Inventory() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
             <div>
               <label className="form-label">سعر البيع للجمهور (ج.م):</label>
-              <input type="number" step="0.5" className="form-control" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} required />
+              <input type="number" min="0" step="0.5" className="form-control" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} required />
             </div>
             <div>
               <label className="form-label">سعر التكلفة (ج.م):</label>
-              <input type="number" step="0.5" className="form-control" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} required />
+              <input type="number" min="0" step="0.5" className="form-control" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} required />
             </div>
           </div>
 
